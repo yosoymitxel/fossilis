@@ -1,6 +1,6 @@
 // Fossilis · momentos: escenas intermedias a pantalla completa (apertura, evento, hallazgo, relevo, cierre).
 const {useState, useEffect, useRef} = React;
-const {quieto, son} = FG.fx;
+const {quieto, son, useAtras} = FG.fx;
 const {Escena, Diorama, Fondo, tieneDino3D, Peon, Silueta, ERA_COL, eraDe, Ico, Ic, Yeso} = FG.ui;
 
 const DURA = {apertura:3800, museo:3200, ultima:2300, cierre:3000};   // evento y relevo esperan al jugador
@@ -19,6 +19,7 @@ function Momento({m, onFin, sobre3d}){
     hecho.current = true; setSale(true);
     setTimeout(onFin, quieto() ? 0 : 250);
   };
+  useAtras(espera, cerrar);
   useEffect(()=>{
     son(SON_MOMENTO[m.k]);
     if(boton.current) boton.current.focus();

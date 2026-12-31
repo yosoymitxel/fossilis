@@ -177,6 +177,7 @@
 [data-sala="vitrina"] .celda-3d .tile[data-mat="sand"]{--tex:url(losetas/arena.png)}
 [data-sala="vitrina"] .celda-3d .tile[data-mat="clay"]{--tex:url(losetas/arcilla.png)}
 [data-sala="vitrina"] .celda-3d .tile[data-mat="stone"]{--tex:url(losetas/piedra.png);--tex-k:.38}
+.celda-3d .pit.pickable:is(:hover,:active){transform:none}
 [data-sala="vitrina"] .celda-3d .pit{box-shadow:inset 0 14px 18px rgb(0 0 0 / .95),inset 0 -2px 0 rgb(255 255 255 / .05),inset 0 0 0 1px rgb(0 0 0 / .6)} /* taste-skill-ignore: hondo del foso */
 
 /* Las losetas, bajo los focos de trabajo: un poco de calor para que casen con el foso iluminado */
@@ -185,7 +186,7 @@
 /* Mientras la cámara de la apertura baja, el tablero espera; luego las losetas caen en su sitio */
 [data-montaje="oculto"] > header,[data-montaje="oculto"] > nav,[data-montaje="oculto"] > .relative.z-10{opacity:0}
 [data-montaje="montando"] > header,[data-montaje="montando"] > nav,[data-montaje="montando"] aside{animation:entra .5s var(--sale) backwards}
-.con-3d main > p{color:#F4EFE4;text-shadow:0 1px 3px rgb(0 0 0 / .85)} /* taste-skill-ignore: texto sobre el suelo iluminado */
+.con-3d main .estado{color:#F4EFE4;text-shadow:0 1px 3px rgb(0 0 0 / .85)} /* taste-skill-ignore: texto sobre el suelo iluminado */
 .sobre3d.momento{background:radial-gradient(ellipse at 50% 55%,rgb(7 9 11 / .1),rgb(7 9 11 / .55) 75%)}
 
 /* ---- Tablero: peones, atenuado, flechas y avisos -------------------------------- */
@@ -193,8 +194,7 @@
 .peones{position:absolute;inset:0;pointer-events:none;z-index:15;transform:translateZ(30px);transform-style:preserve-3d}
 .peon-casilla{position:relative;display:flex;align-items:center;justify-content:center;container-type:inline-size}
 .peones span[data-peon] svg{width:clamp(22px,44cqw,40px);height:auto}
-@media (prefers-reduced-motion: reduce){ .peones{transform:none} }
-html[data-anim="off"] .peones{transform:none}
+/* Su altura no es movimiento: sin ella las losetas los tapan, también con las animaciones apagadas. */
 .peones .peon-sombra{width:clamp(17px,40%,34px)}
 /* Atenuar con filtro en la pieza, no con opacidad en la capa: la opacidad aplana el 3D y desordena el dibujo. */
 .apagada .tile,.apagada .pit{filter:brightness(.42) saturate(.5)}
@@ -202,7 +202,25 @@ html[data-anim="off"] .peones{transform:none}
 .flecha{display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgb(13 15 16 / .95);
   color:rgb(var(--acento));border:1.5px solid rgb(var(--acento));box-shadow:0 2px 0 rgb(0 0 0 / .5)} /* taste-skill-ignore: tecla física */
 .flecha.bloqueada{opacity:.14;border-color:transparent;color:rgb(var(--tenue));box-shadow:none}
-.flecha:active{transform:scale(.92)}
+/* Al pulsar solo cambia la luz: un transform aquí movía la tecla de plano y el clic del ratón se perdía. */
+.flecha:active{filter:brightness(1.6)}
+.coste-loseta{position:absolute;top:3px;right:3px;z-index:16;display:inline-flex;align-items:center;gap:1px;padding:2px 5px;border-radius:6px;
+  font-size:11px;font-weight:800;line-height:1;background:rgb(13 15 16 / .92);color:#F4EFE4;transform:translateZ(40px);pointer-events:none}
+
+/* ---- La mesa cabe en la pantalla: el tablero cede sitio a las acciones ----------- */
+@media (max-width:1023px){ .escena-mesa{max-width:max(280px,calc(100svh - 336px));margin-inline:auto} }
+/* Teléfono apaisado: tablero a la izquierda, acciones y pestañas a la derecha */
+@media (orientation:landscape) and (max-height:540px) and (max-width:1023px){
+  .pantalla:has(> .nav-mesa){padding-bottom:0}
+  .nav-mesa{display:none}
+  .mesa{display:grid;grid-template-columns:minmax(0,calc(100svh - 118px)) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:14px}
+  .mesa main{display:contents}
+  .mesa .escena-mesa{grid-area:1/1/span 3/1;width:100%}
+  .mesa .fila-estado{grid-area:1/2;margin-top:4px}
+  .mesa .escena-mesa{max-width:none;margin-top:6px;padding-bottom:8px !important}
+  .mesa aside{grid-area:2/2;margin-top:4px;padding-bottom:12px}
+  .mesa .riel{display:flex}
+}
 .estado .aviso{display:block;animation:entra .3s var(--sale) backwards}
 
 /* ---- Cabecera de partida: energía, PV y contadores ------------------------------ */
@@ -229,6 +247,12 @@ html[data-anim="off"] .peones{transform:none}
 .fases i.hecha{opacity:.55}
 
 /* ---- Final ---------------------------------------------------------------------- */
+.pliegue{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .26s var(--sale),visibility 0s .26s}
+.pliegue > div{overflow:hidden;min-height:0}
+.pliegue.abierto{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .26s var(--sale)}
+.cheuron{transition:transform .26s var(--sale)}
+[aria-expanded="true"] > .cheuron{transform:rotate(180deg)}
+html[data-anim="off"] .pliegue,html[data-anim="off"] .cheuron{transition:none}
 @keyframes corona{0%{transform:translateY(-18px) scale(.9);opacity:0}70%{transform:translateY(2px) scale(1.15);opacity:1}100%{transform:none;opacity:1}}
 .corona{animation:corona .7s cubic-bezier(.3,1.4,.4,1) .5s both}
 

@@ -13,8 +13,8 @@ function finalScoring(g){
     });
     p.lab = [];
     for(let s=p.skills.length; s<3; s++) b.ranuras += SKILL_SLOT_VP[s];
-    const endVal = k => has(p,'diente5')&&k==='diente' ? 5 : has(p,'femur5')&&k==='femur' ? 5 : has(p,'costilla5')&&k==='costilla' ? 6 : BONE[k].end;
-    Object.entries(p.storage).forEach(([k,n])=>{ b.huesos += n*endVal(k); });
+    Object.entries(p.storage).forEach(([k,n])=>{ b.huesos += n*BONE[k].end; });
+    [['diente5','diente',5],['femur5','femur',5],['costilla5','costilla',6]].forEach(([s,k,v])=>{ if(has(p,s)) b.habilidades += p.storage[k]*(v-BONE[k].end); });
     b.yeso = Math.floor(p.plaster/2);
     b.cartas = p.tools.reduce((a,t)=>a+(t.card.vp||0),0) + p.supplies.reduce((a,c)=>a+(c.vp||0),0);
     const counts = {}; CHAR_KEYS.forEach(k=>counts[k]=0);

@@ -58,6 +58,7 @@
 
 html{background:rgb(var(--fondo))}
 body{
+  background:transparent;   /* suelta el fondo negro de la carga (index.html): el piso lo pone cada tema en html */
   font-family:Archivo,system-ui,sans-serif;
   color:rgb(var(--tinta));
   -webkit-tap-highlight-color:transparent;
@@ -140,9 +141,12 @@ body::after{
 }
 
 .rejilla-3d{transform-style:preserve-3d;position:relative;z-index:1}
-.celda-3d{transform-style:preserve-3d}
+/* Marco, rejilla y fosas comparten plano: si el marco oyera el ratón, le robaría clics a las fosas. */
+.marco-yacimiento{pointer-events:none}
+.celda-3d{transform-style:preserve-3d;pointer-events:auto}
 .capa{transform-style:preserve-3d;will-change:transform}
-.flechas-3d{transform:translateZ(60px);transform-style:preserve-3d;pointer-events:auto}
+.flechas-3d{transform:translateZ(60px);pointer-events:none}
+.flechas-3d .flecha{pointer-events:auto}
 .peon-capa{
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   pointer-events:none;z-index:10;transform-style:preserve-3d;

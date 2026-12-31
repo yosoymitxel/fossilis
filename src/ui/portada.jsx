@@ -1,16 +1,7 @@
 // Fossilis · portada: la ilustración del yacimiento y el menú principal.
 const {useState} = React;
 const {son, useTema, salaDe, ambiente} = FG.fx;
-const {Fondo, horaDe, Hoja, Opciones, Ico, Ic, Yeso, Peon} = FG.ui;
-
-const PASOS_JUEGO = [
-  ['turno',  'Tu turno',     'Empiezas con 4 de energía. Coger yeso, moverte, cavar, extraer y echar arena la gastan.'],
-  ['cavar',  'Cavar',        'Empujas una loseta y todo lo que tenga detrás. Las que salen del tablero son tuyas: sus fragmentos pagan el mercado.'],
-  ['extraer','Extraer',      'Donde ya no queda loseta hay fosa. Ponte al lado, saca el hueso y págalo con yeso.'],
-  ['mercado','Mercado',      'Después de las acciones puedes comprar herramientas y suministros con tus fragmentos.'],
-  ['laboratorio','Laboratorio',  'Con los huesos que pide una carta te la llevas al laboratorio, o la puntúas entera de golpe.'],
-  ['pista',  'Eventos y final','Al vaciarse el depósito de yeso salta un evento. Cuatro vaciados y llega la última ronda. Gana quien sume más PV.'],
-];
+const {Fondo, horaDe, Hoja, Opciones, ComoSeJuega, Ico, Peon} = FG.ui;
 
 const Item = ({ico, titulo, nota, on, principal}) => (
   <button onClick={on} className={'menu-btn entra'+(principal?' principal':'')}>
@@ -42,7 +33,7 @@ function Portada({guardada, onContinuar, onNueva}){
               titulo="Continuar la excavación"
               nota={'Turno de '+act.name+' · depósito '+Math.min(guardada.poolIndex,4)+' de 4'}/>}
           <Item principal={!guardada} on={()=>{ son('ui'); onNueva(); }} ico={<Ico k="cavar" s={19}/>}
-            titulo="Nueva expedición" nota="Elige la mesa, las reglas y el montaje"/>
+            titulo="Nueva expedición" nota={guardada ? 'Reemplaza la excavación guardada' : 'Elige la mesa, las reglas y el montaje'}/>
           <div className="grid grid-cols-3 gap-2">
             {[['como','pista','Cómo se juega'],['opciones','sonido','Opciones'],['creditos','creditos','Créditos']].map(([k,i,n])=>
               <button key={k} onClick={()=>abrir(k)} className="menu-btn entra !flex-col !items-center !gap-1 !px-2 !text-center">
@@ -53,18 +44,7 @@ function Portada({guardada, onContinuar, onNueva}){
         </nav>
       </div>
 
-      {hoja==='como' && <Hoja title="Cómo se juega" sub="Lo justo para empezar; el resto se aprende cavando" onClose={()=>setHoja(null)}>
-        <ol className="grid gap-2">
-          {PASOS_JUEGO.map(([i,t,d],n)=>(
-            <li key={t} className="flex gap-3 rounded-xl border border-borde p-3">
-              <span className="w-10 h-10 rounded-lg bg-borde sobre-borde flex items-center justify-center shrink-0">
-                <Ico k={i} s={20}/></span>
-              <span className="min-w-0"><span className="disp font-bold text-[14px] block">{n+1}. {t}</span>
-                <span className="text-[13px] text-hueso/80 leading-snug block">{d}</span></span>
-            </li>))}
-        </ol>
-        <p className="text-[12px] text-tenue mt-3 leading-snug flex items-center gap-1.5"><Yeso s={13}/>Durante la partida aparecen pistas la primera vez que pasa algo nuevo.</p>
-      </Hoja>}
+      {hoja==='como' && <ComoSeJuega onClose={()=>setHoja(null)}/>}
       {hoja==='opciones' && <Hoja title="Opciones" sub="Se guardan en este dispositivo" sala="modular" onClose={()=>{ ambiente(); setHoja(null); }}>
         <Opciones/></Hoja>}
       {hoja==='creditos' && <Hoja title="Créditos" sub="Fossilis · yacimiento" onClose={()=>setHoja(null)}>

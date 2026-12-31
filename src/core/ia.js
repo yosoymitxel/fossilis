@@ -1,5 +1,5 @@
 const {BONE} = FG.data;
-const {cur, has, bonePlaster, marketCap, labCap, digCost, climbTargets, extractTargets, moveTargets, digTargets, planDig, openPit, solvePayment, rc, DIRS, ri, rnd} = FG.core;
+const {cur, has, bonePlaster, marketCap, labCap, digCost, climbTargets, extractTargets, moveTargets, digTargets, planDig, openPit, solvePayment, puedeMartillo, rc, DIRS, ri, rnd} = FG.core;
 function boneUtility(g,p,b){
   if(b==='martillo') return 3;
   let u = BONE[b].end/6;
@@ -22,7 +22,7 @@ function aiStep(g){
     const ex = extractTargets(g,p);
     let best=null;
     ex.forEach(c=>g.pits[c].forEach(it=>{
-      if(it==='martillo'){ const cap=has(p,'martillo2')?2:1; if(g.hammers>=cap||!g.skillRow.length) return; }
+      if(it==='martillo'){ if(!puedeMartillo(g,p)) return; }
       else if(p.plaster < bonePlaster(p,it)) return;
       const u = boneUtility(g,p,it);
       if(!best||u>best.u) best={u, cell:c, item:it};

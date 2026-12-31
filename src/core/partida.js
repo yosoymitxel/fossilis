@@ -75,9 +75,12 @@ const bonePlaster = (p,b) => has(p,'yesoDesc') ? Math.max(1, BONE[b].pl-1) : BON
 const labCap = p => has(p,'lab2') ? 2 : 1;
 const marketCap = p => has(p,'mercado2') ? 2 : 1;
 const startEnergy = p => has(p,'energia5') ? 5 : 4;
+// Tres ranuras de habilidad por jugador; una vez por turno se puede cambiar un martillo.
+const RANURAS = 3;
+const puedeMartillo = (g,p) => g.skillRow.length>0 && p.skills.length<RANURAS && g.hammers < (has(p,'martillo2') ? 2 : 1);
 const pawnAt = (g,i) => g.players.find(p=>p.pos===i);
 const openPit = (g,i) => g.cells[i].length===0 && g.pits[i].length>0;
 
 const clone = g => structuredClone(g);
 const totalBones = p => Object.values(p.storage).reduce((a,b)=>a+b,0);
-Object.assign(FG.core, {makeTile, setupGame, cur, has, digCost, bonePlaster, labCap, marketCap, startEnergy, pawnAt, openPit, clone, totalBones});
+Object.assign(FG.core, {makeTile, setupGame, cur, has, digCost, bonePlaster, labCap, marketCap, startEnergy, RANURAS, puedeMartillo, pawnAt, openPit, clone, totalBones});

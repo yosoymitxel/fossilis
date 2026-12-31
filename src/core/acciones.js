@@ -1,5 +1,5 @@
 const {MAT, BONE} = FG.data;
-const {cur, has, digCost, bonePlaster, labCap, marketCap, startEnergy, clone, planDig, planSlide, applyOps, pushPawn, solvePayment, gainPlaster, resolveEvent, drawMarket, finalScoring, step, edgeOf, DIR_ES} = FG.core;
+const {cur, has, digCost, bonePlaster, labCap, marketCap, startEnergy, clone, planDig, planSlide, applyOps, pushPawn, solvePayment, puedeMartillo, gainPlaster, resolveEvent, drawMarket, finalScoring, step, edgeOf, DIR_ES} = FG.core;
 function act(g0, type, pl={}){
   const g = clone(g0);
   const p = cur(g);
@@ -38,8 +38,7 @@ function act(g0, type, pl={}){
       const item = pl.item;
       const k = g.pits[pl.cell].indexOf(item); if(k<0) break;
       if(item==='martillo'){
-        const cap = has(p,'martillo2') ? 2 : 1;
-        if(g.hammers>=cap || !g.skillRow.length) break;
+        if(!puedeMartillo(g,p)) break;
         spend(1); g.hammers++; g.pits[pl.cell].splice(k,1);
         const s = g.skillRow.splice(pl.skillIndex ?? 0,1)[0];
         p.skills.push(s);
@@ -102,7 +101,7 @@ function act(g0, type, pl={}){
       const d = g.dinoRow[pl.rowIndex]; if(!d) break;
       if(!d.bones.includes(pl.bone) || p.storage[pl.bone]<1) break;
       p.storage[pl.bone]--;
-      p.lab.push({...d, assigned:[pl.bone]});
+      p.lab.push({...d, assigned:[pl.bone]}); g.claimed = true;
       g.dinoRow[pl.rowIndex] = g.dinoDeck.shift() || null;
       L.push(p.name+' lleva '+d.name+' a su laboratorio.');
       break; }
@@ -126,8 +125,13 @@ function act(g0, type, pl={}){
           if(rider){ rider.fell = edgeOf(pl.from); rider.pos=null; L.push(rider.name+' queda fuera del yacimiento.'); }
         }
       }
-      if(e.t==='lantern'){ const k=g.discard.findIndex(t=>t.id===pl.tileId); if(k>=0) g.cells[pl.to].push(g.discard.splice(k,1)[0]); }
-      if(e.t!=='lantern' || pl.last) slot.used = true;
+      if(e.t==='lantern'){
+        const k = g.discard.findIndex(t=>t.id===pl.tileId);
+        if(k<0 || g.cells[pl.to].length>1) break;
+        g.cells[pl.to].push(g.discard.splice(k,1)[0]);
+        slot.resta = (slot.resta ?? e.n) - 1;           // las que faltan se pueden poner más tarde, dentro del mismo turno
+        if(slot.resta<=0 || !g.discard.length) slot.used = true;
+      } else slot.used = true;
       L.push(p.name+' usa '+slot.card.n+'.');
       break; }
     case 'skillPush': {
@@ -145,18 +149,19 @@ function act(g0, type, pl={}){
 
 function endTurn(g, L=[]){
   let guard=0;
+  cur(g).tools.forEach(s=>{ if(s.resta!==undefined) s.used = true; });
   while(g.pendingEvent && guard++<6) resolveEvent(g, L);
   if(g.endTrigger && g.remaining===undefined){
     g.remaining = (g.players.length-1-g.turn) + g.players.length;
     L.push('Se juega el resto de la ronda y una ronda final.');
-  }
-  if(g.remaining!==undefined){
+  } else if(g.remaining!==undefined){                   // el turno que agota el depósito no descuenta: todos cierran con los mismos turnos
+
     g.remaining--;
     if(g.remaining<=0){ g.over=true; g.breakdown = finalScoring(g); g.log=g.log.concat(L.map(t=>({t}))); return g; }
   }
   g.turn = (g.turn+1) % g.players.length;
   const np = cur(g);
-  g.phase='actions'; g.energy = startEnergy(np); g.hammers=0; g.bought=0; g.usedSkill={};
+  g.phase='actions'; g.energy = startEnergy(np); g.hammers=0; g.bought=0; g.claimed=false; g.usedSkill={};
   L.push('— Turno de '+np.name+' —');
   g.log = g.log.concat(L.map(t=>({t})));
   return g;

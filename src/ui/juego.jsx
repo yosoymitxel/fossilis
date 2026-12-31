@@ -1,13 +1,13 @@
 const {useState, useMemo, useRef, useEffect, useLayoutEffect} = React;
 const {MAT, BONE} = FG.data;
-const {cur, has, digCost, digTargets, extractTargets, moveTargets, sandTargets, climbTargets, planDig, pasoHacia, marketCap, startEnergy, act, aiStep, totalBones, solvePayment, DIRS, reach} = FG.core;
+const {cur, has, digCost, digTargets, extractTargets, moveTargets, sandTargets, climbTargets, planDig, pasoHacia, marketCap, startEnergy, act, aiStep, totalBones, solvePayment, labCap, toolTargets, DIRS} = FG.core;
 const {ERA_COL, eraDe} = FG.ui;
 const {Peon, Cell, Hoja, Btn, BtnJ, Banda, TEX, Ico, Ic, IcoDino, Yeso, Rayo, ICONO, Rodante, svgIcono} = FG.ui;
 const {Hojas, Pausa, Momento, Diorama, sabe3D} = FG.ui;
-const {son, flotanteEn, Sacudida, Destello, polvo, destella, anillo, PALETA, MAT_PAL, GESTO, SUAVE, quieto, useTema, salaDe, AJUSTES, RITMO, vuela, golpe} = FG.fx;
+const {son, flotanteEn, Sacudida, Destello, polvo, destella, anillo, PALETA, MAT_PAL, GESTO, SUAVE, quieto, useTema, salaDe, AJUSTES, RITMO, vuela, golpe, guardarAjustes, useAtras} = FG.fx;
 const PISTAS = [
   {k:'inicio',  cond:g=>true,
-   t:'Cavar empuja una loseta y todo lo que tenga detrás. Gastas energía arriba a la derecha.'},
+   t:'Toca una loseta a tu lado para empujarla con todo lo que tenga detrás. Tu energía está arriba a la derecha.'},
   {k:'fosa',    cond:g=>g.cells.some(s=>s.length===0),
    t:'Donde ya no queda loseta hay fosa. Ponte al lado, extrae, y paga con yeso.'},
   {k:'reclama', cond:(g,p)=>p.tiles.length>0,
@@ -81,7 +81,8 @@ function Game({g, setG, onRestart}){
   const anchoTablero = useRef(null);
   const paron = useRef(0);          // ms de parada antes de que el empuje arranque
   const [banda,setBanda] = useState(null);
-  const [vistas,setVistas] = useState([]);
+  const [vistas,setVistas] = useState(AJUSTES.vistas || []);
+  const [seguro,setSeguro] = useState(false);     // terminar con energía pide un segundo toque
   // Escenas intermedias: se muestran de una en una y los bots esperan a que acaben.
   const cine = () => AJUSTES.cinematicas && !quieto();
   const [cola,setCola] = useState(()=> g.log.length<=1 && !g.reanudada && cine() ? [{k:'apertura', g}] : []);
@@ -270,6 +271,12 @@ function Game({g, setG, onRestart}){
     lastFin.current = g.endTrigger;
   },[g]);
 
+  useEffect(()=>setSeguro(false),[g]);
+  useAtras(!!sel, ()=>setSel(null));
+  const decir = t => setToast({t, id:'a'+Date.now(), aviso:true});
+  // La pausa y sus hojas paran de verdad a los bots; el resto de hojas solo se consultan.
+  const detenido = !!evt || ['pausa','log','ayuda'].includes(hoja);
+
   const SON_ACC = {move:'mover', sand:'arena', climb:'subir', plaster:'yeso',
                    buy:'compra', skillPlaster:'yeso', skillPush:'mover'};
   const run = (t, pl={}) => {
@@ -300,7 +307,7 @@ function Game({g, setG, onRestart}){
 
   useEffect(()=>{
     if(g.over || !cur(g).isAI) { guard.current=0; return; }
-    if(cola.length) return;
+    if(cola.length || detenido) return;
     const id = setTimeout(()=>{
       guard.current++;
       const s = guard.current>70 ? {t:'endTurn'} : aiStep(g);
@@ -308,7 +315,7 @@ function Game({g, setG, onRestart}){
       if(s.t==='endTurn') guard.current=0;
     }, RITMO[AJUSTES.ritmo] || 430);
     return ()=>clearTimeout(id);
-  }, [g, cola.length]);
+  }, [g, cola.length, detenido]);
 
   const canAfford = c => !!solvePayment(p.tiles, c.cost);
   const digs  = digTargets(g,p).filter(i=>digCost(p, g.cells[i][g.cells[i].length-1].mat) <= g.energy);
@@ -318,7 +325,7 @@ function Game({g, setG, onRestart}){
   const climbs= climbTargets(g,p);
   const tool  = sel && sel.m==='tool' ? p.tools[sel.ti].card : null;
   const hum   = !p.isAI;
-  const pista = hum && AJUSTES.pistas ? PISTAS.find(x=>vistas.indexOf(x.k)<0 && x.cond(g,p)) : null;
+  const pista = hum && AJUSTES.pistas ? PISTAS.find(x=>(AJUSTES.vistas||[]).indexOf(x.k)<0 && x.cond(g,p)) : null;
 
   let hi = new Set();
   if(sel && hum){
@@ -329,11 +336,7 @@ function Game({g, setG, onRestart}){
     if(sel.m==='dig') hi = new Set(sel.from!==undefined?[sel.from]:digs);
     if(sel.m==='tool'){
       const e = tool.eff;
-      if(e.t==='slide') hi = new Set(sel.from!==undefined?[sel.from]:[...Array(25).keys()].filter(i=>g.cells[i].length&&g.cells[i][g.cells[i].length-1].mat===e.mat));
-      if(e.t==='remove') hi = new Set([...Array(25).keys()].filter(i=>g.cells[i].length&&g.cells[i][g.cells[i].length-1].mat===e.mat));
-      if(e.t==='removeTop') hi = new Set([...Array(25).keys()].filter(i=>g.cells[i].length>0));
-      if(e.t==='move') hi = new Set(reach(g,p,e.n));
-      if(e.t==='lantern' && sel.step==='cell') hi = new Set([...Array(25).keys()].filter(i=>g.cells[i].length<2));
+      if(e.t!=='lantern' || sel.step==='cell') hi = new Set(sel.from!==undefined ? [sel.from] : toolTargets(g,p,e));
     }
   }
   const arrowsFor = from => Object.fromEntries(Object.keys(DIRS).map(d=>[d, planDig(g,from,d).ok]));
@@ -349,8 +352,22 @@ function Game({g, setG, onRestart}){
     return ()=>window.removeEventListener('keydown',k);
   },[sel,g]);
 
+  const matDe = i => g.cells[i].length ? g.cells[i][g.cells[i].length-1].mat : null;
+  const costeDe = i => digCost(p, matDe(i));
+  const alcance = digTargets(g,p);
+  // Tocar el tablero sin haber elegido acción: la fosa se mira, la loseta vecina se empuja, tu peón se mueve.
+  const tocar = i => {
+    if(!g.cells[i].length) return setHoja({k:'pit', cell:i});
+    if(!hum || g.phase!=='actions') return;
+    if(p.pos===null) return climbs.includes(i) && g.energy>0 ? run('climb',{to:i}) : decir('Estás fuera: vuelve por el lado por el que caíste.');
+    if(i===p.pos && mvs.length && g.energy>0) return setSel({m:'move'});
+    if(digs.includes(i)) return setSel({m:'dig', from:i});
+    decir(alcance.includes(i) ? MAT[matDe(i)].es+' cuesta '+costeDe(i)+' de energía y te quedan '+g.energy+'.'
+      : 'Queda lejos: solo empujas las losetas que tienes al lado.');
+  };
   const onCell = i => {
-    if(!hum || !sel) return;
+    if(!sel) return tocar(i);
+    if(!hum) return;
     if(sel.m==='move' && hi.has(i)) return run('move',{to:i});
     if(sel.m==='climb' && hi.has(i)) return run('climb',{to:i});
     if(sel.m==='sand' && hi.has(i)) return run('sand',{to:i});
@@ -362,6 +379,7 @@ function Game({g, setG, onRestart}){
         if(d && planDig(g, sel.from, d).ok) return run('dig',{from:sel.from, dir:d});
       }
       if(digs.includes(i)) return setSel({m:'dig', from:i});
+      if(alcance.includes(i)) return decir(MAT[matDe(i)].es+' cuesta '+costeDe(i)+' de energía y te quedan '+g.energy+'.');
     }
     if(sel.m==='tool'){
       const e = tool.eff;
@@ -369,9 +387,11 @@ function Game({g, setG, onRestart}){
       if((e.t==='remove'||e.t==='removeTop') && hi.has(i)) return run('tool',{toolIndex:sel.ti, from:i});
       if(e.t==='slide'){ if(sel.from===i) return setSel({...sel, from:undefined}); if(hi.has(i)) return setSel({...sel, from:i}); }
       if(e.t==='lantern' && sel.step==='cell' && hi.has(i)){
-        const last = sel.left<=1;
-        setG(x=>act(x,'tool',{toolIndex:sel.ti, tileId:sel.tileId, to:i, last}));
-        return last ? setSel(null) : setSel({m:'tool', ti:sel.ti, step:'tile', left:sel.left-1});
+        const left = sel.left-1;
+        setG(x=>act(x,'tool',{toolIndex:sel.ti, tileId:sel.tileId, to:i}));
+        if(left<=0 || g.discard.length<2) return setSel(null);
+        setSel({m:'tool', ti:sel.ti, step:'tile', left});
+        return setHoja('equipo');                        // la siguiente loseta se elige sin volver a buscar la linterna
       }
     }
   };
@@ -379,6 +399,17 @@ function Game({g, setG, onRestart}){
   const puedePuntuar = g.dinoRow.filter(d=>{ if(!d) return false; const n={}; d.bones.forEach(b=>n[b]=(n[b]||0)+1);
     return Object.entries(n).every(([b,k])=>p.storage[b]>=k); }).length
     + p.lab.filter(d=>d.assigned.length===d.bones.length).length;
+  // Qué queda por hacer después de cavar: las fases en las que no hay nada que elegir se saltan solas.
+  const hayCompra = g.bought<marketCap(p) && g.market.some(c=>c.k!=='vacio' && canAfford(c));
+  const hayLab = puedePuntuar>0
+    || p.lab.some(d=>[...new Set(d.bones)].some(b=>p.storage[b]>0 && d.assigned.filter(x=>x===b).length<d.bones.filter(x=>x===b).length))
+    || (p.lab.length<labCap(p) && g.dinoRow.some(d=>d && d.bones.some(b=>p.storage[b]>0)));
+  const terminar = () => g.phase==='actions' && g.energy>0 && !seguro ? setSeguro(true) : run('endTurn');
+  const Terminar = <BtnJ cls="flex-1 w-full" on={terminar}><Ico k="turno" s={15}/> {seguro ? 'Te quedan '+g.energy+' de energía · toca otra vez' : 'Terminar turno'}</BtnJ>;
+  const puedeVolver = !g.bought && !g.claimed && (g.energy>0 || p.tools.some(t=>!t.used));
+  const Volver = puedeVolver && <button onClick={()=>run('phase',{to:'actions'})}
+    className="w-full min-h-11 mt-1.5 text-[13px] text-tenue hover:text-hueso transition-colors">Volver a las acciones{g.energy>0 && ' · '+g.energy+' de energía'}</button>;
+  const costes = alcance.map(costeDe), cMin = Math.min(...costes), cMax = Math.max(...costes);
 
   const avisos = (
     <>
@@ -398,7 +429,7 @@ function Game({g, setG, onRestart}){
         <div className="flex items-start gap-2.5 rounded-xl p-2.5 border-[1.5px] border-cinta/40 bg-cinta/10">
           <span className="mt-0.5 shrink-0 text-cinta"><Ico k="pista" s={17}/></span>
           <p className="text-[12px] leading-snug flex-1 text-hueso/90">{pista.t}</p>
-          <button onClick={()=>setVistas(v=>[...v, pista.k])}
+          <button onClick={()=>{ AJUSTES.vistas = [...(AJUSTES.vistas||[]), pista.k]; guardarAjustes(); setVistas(AJUSTES.vistas); }}
             className="shrink-0 text-[11px] px-2 py-1 rounded-lg font-medium bg-cinta sobre-acento">Vale</button>
         </div>)}
     </>
@@ -409,32 +440,32 @@ function Game({g, setG, onRestart}){
       <div className="grid grid-cols-5 lg:grid-cols-2 gap-1.5 lg:gap-2">
         <Accion k="yeso" t="Yeso" cost={1} dis={g.energy<1||(g.pool===0&&g.reserve===0)} on={()=>run('plaster')}/>
         <Accion k="mover" t="Mover" cost={1} dis={g.energy<1||!mvs.length} active={sel&&sel.m==='move'} on={()=>setSel(sel&&sel.m==='move'?null:{m:'move'})}/>
-        <Accion k="cavar" t="Cavar" cost={1} dis={!digs.length} active={sel&&sel.m==='dig'} on={()=>setSel(sel&&sel.m==='dig'?null:{m:'dig'})}/>
+        <Accion k="cavar" t="Cavar" cost={!costes.length ? 1 : cMin===cMax ? cMin : cMin+' a '+cMax} dis={!digs.length} active={sel&&sel.m==='dig'} on={()=>setSel(sel&&sel.m==='dig'?null:{m:'dig'})}/>
         <Accion k="extraer" t="Extraer" cost={1} dis={g.energy<1||!exts.length} active={sel&&sel.m==='extract'} on={()=>setSel(sel&&sel.m==='extract'?null:{m:'extract'})}/>
         <Accion k="arena" t="Arena" cost={has(p,'arenaFree')?0:1} dis={!sands.length||g.energy<(has(p,'arenaFree')?0:1)} active={sel&&sel.m==='sand'} on={()=>setSel(sel&&sel.m==='sand'?null:{m:'sand'})}/>
         {p.pos===null && <Accion k="subir" t="Subir" cost={1} dis={g.energy<1||!climbs.length} active={sel&&sel.m==='climb'} on={()=>setSel({m:'climb'})}/>}
         {has(p,'yeso2') && <Accion k="yeso" t="Mezcla" cost={1} dis={g.energy<1||g.usedSkill.yeso2} on={()=>run('skillPlaster')}/>}
       </div>
-      <BtnJ cls="mt-2 w-full" on={()=>run('phase',{to:'market'})}>
-        <Ico k="mercado" s={16}/> Pasar al mercado
-      </BtnJ>
+      <div className="mt-2">{hayCompra
+        ? <BtnJ cls="w-full" on={()=>run('phase',{to:'market'})}><Ico k="mercado" s={16}/> Pasar al mercado</BtnJ>
+        : hayLab
+        ? <BtnJ cls="w-full" on={()=>run('phase',{to:'lab'})}><Ico k="laboratorio" s={17}/> Pasar al laboratorio</BtnJ>
+        : Terminar}</div>
     </>
   );
-  const faseMercado = hum && g.phase==='market' && (
+  const faseMercado = hum && g.phase==='market' && (<>
     <div className="flex gap-2">
       <Btn cls="flex-1 py-3" on={()=>setHoja('mercado')}><Ico k="mercado" s={16}/> Ver el mercado</Btn>
-      <BtnJ cls="flex-1" on={()=>run('phase',{to:'lab'})}>
+      {hayLab ? <BtnJ cls="flex-1" on={()=>run('phase',{to:'lab'})}>
         <Ico k="turno" s={15}/> {g.bought?'Seguir':'No comprar'}
-      </BtnJ>
-    </div>
+      </BtnJ> : Terminar}
+    </div>{Volver}</>
   );
-  const faseLab = hum && g.phase==='lab' && (
+  const faseLab = hum && g.phase==='lab' && (<>
     <div className="flex gap-2">
       <Btn cls="flex-1 py-3" on={()=>setHoja('dinos')}><Ico k="laboratorio" s={17}/> Al laboratorio</Btn>
-      <BtnJ cls="flex-1" on={()=>run('endTurn')}>
-        <Ico k="turno" s={15}/> Terminar turno
-      </BtnJ>
-    </div>
+      {Terminar}
+    </div>{Volver}</>
   );
 
   return (
@@ -484,9 +515,9 @@ function Game({g, setG, onRestart}){
       </header>
 
       <div className="relative z-10 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
-        <div className="h-full max-w-[1200px] mx-auto px-3 lg:px-5 lg:grid lg:grid-cols-[minmax(0,1fr)_368px] lg:gap-6 lg:pt-3 lg:items-start">
+        <div className="mesa h-full max-w-[1200px] mx-auto px-3 lg:px-5 lg:grid lg:grid-cols-[minmax(0,1fr)_368px] lg:gap-6 lg:pt-3 lg:items-start">
           <main className="min-w-0 lg:min-h-0">
-            <div ref={tablero} className="escena relative mt-3 lg:mt-0 p-2 lg:p-3 rounded-2xl transition-colors lg:max-w-[calc(100svh-260px)] lg:mx-auto lg:w-full"
+            <div ref={tablero} className="escena escena-mesa relative mt-3 lg:mt-0 p-2 lg:p-3 rounded-2xl transition-colors lg:max-w-[calc(100svh-260px)] lg:mx-auto lg:w-full"
               style={{background:'radial-gradient(ellipse at 50% 20%, rgb(var(--superficie)) 0%, rgb(var(--fondo)) 72%)'}}>{/* taste-skill-ignore: charco de luz bajo la vitrina */}
               <div className="marco-yacimiento">
                 <div className="haz" aria-hidden="true"/>
@@ -494,7 +525,8 @@ function Game({g, setG, onRestart}){
                   {[...Array(25).keys()].map(i=>
                     <Cell key={i} g={g} i={i} hi={hi.has(i)}
                       dim={!!sel && hum && hi.size>0 && !hi.has(i)}
-                      onClick={sel && hum ? ()=>onCell(i) : undefined}
+                      coste={sel && sel.m==='dig' && sel.from===undefined && hi.has(i) ? costeDe(i) : 0}
+                      onClick={()=>onCell(i)}
                       arrows={sel && (sel.m==='dig'||(sel.m==='tool'&&tool&&tool.eff.t==='slide')) && sel.from===i ? arrowsFor(i) : null}
                       onArrow={d=> sel.m==='dig' ? run('dig',{from:i, dir:d}) : run('tool',{toolIndex:sel.ti, from:i, dir:d})}/>)}
                 </div>
@@ -509,25 +541,31 @@ function Game({g, setG, onRestart}){
               </div>
             </div>
 
-            <p role="status" aria-live="polite" className="estado mt-2.5 lg:mt-3 text-[13px] text-hueso/80 min-h-[18px] lg:max-w-[calc(100svh-260px)] lg:mx-auto lg:w-full">
-              {toast ? <span key={toast.id} className="aviso">{toast.t}</span> : <>
-              {sel && sel.m==='dig' && (sel.from===undefined ? 'Elige la loseta que vas a empujar.' : 'Elige hacia dónde la empujas.')}
+            <div className="fila-estado flex items-center gap-2 min-h-11 mt-1 lg:max-w-[calc(100svh-260px)] lg:mx-auto lg:w-full">
+            <p role="status" aria-live="polite" className="estado flex-1 text-[13px] text-hueso/80">
+              {toast && (!sel || toast.aviso) ? <span key={toast.id} className="aviso">{toast.t}</span> : <>
+              {sel && sel.m==='dig' && (sel.from===undefined ? 'Elige la loseta que vas a empujar.' : MAT[matDe(sel.from)].es+' cuesta '+costeDe(sel.from)+' de energía. Elige hacia dónde va.')}
               {sel && sel.m==='move' && 'Elige dónde plantarte.'}
               {sel && sel.m==='extract' && 'Elige una fosa abierta a tu lado.'}
               {sel && sel.m==='sand' && 'Elige dónde poner la arena.'}
               {sel && sel.m==='climb' && 'Vuelves por el lado por el que caíste.'}
-              {sel && sel.m==='tool' && (tool.eff.t==='lantern' && sel.step==='tile' ? 'Elige una loseta del descarte.' : 'Usando '+tool.n+'.')}
-              {!sel && hum && g.phase==='actions' && (g.energy>0 ? 'Te quedan '+g.energy+' de energía.' : 'Sin energía. Pasa al mercado.')}
+              {sel && sel.m==='tool' && (tool.eff.t==='lantern' && sel.step==='tile' ? 'Elige una loseta del descarte.'
+                : tool.n+': '+(tool.eff.t==='move' ? 'elige adónde vas.' : tool.eff.t==='lantern' ? 'elige dónde poner la loseta.'
+                  : tool.eff.t==='slide' ? (sel.from===undefined ? 'elige la loseta.' : 'elige hacia dónde va.') : 'elige la loseta que te llevas.'))}
+              {!sel && hum && g.phase==='actions' && (g.energy>0 ? 'Te quedan '+g.energy+' de energía.' : 'Sin energía. '+(hayCompra ? 'Puedes comprar en el mercado.' : hayLab ? 'Queda el laboratorio.' : 'No hay nada que comprar ni montar.'))}
               {!sel && hum && g.phase==='market' && ('Puedes comprar '+(marketCap(p)>1?'hasta '+marketCap(p)+' cartas':'una carta')+' con tus fragmentos.')}
-              {!sel && hum && g.phase==='lab' && 'Puedes llevarte un dinosaurio al laboratorio.'}
+              {!sel && hum && g.phase==='lab' && (hayLab ? 'Tienes huesos para el laboratorio.' : 'Nada pendiente en el laboratorio.')}
               {p.isAI && 'El bot está resolviendo su turno.'}</>}
             </p>
+            {sel && hum && <button onClick={()=>setSel(null)}
+              className="shrink-0 min-h-11 px-3 rounded-lg border border-borde bg-sedimento text-[13px] text-hueso">Cancelar</button>}
+            </div>
 
             <div className="hidden lg:block mt-2 space-y-2 min-h-[60px] lg:max-w-[calc(100svh-260px)] lg:mx-auto lg:w-full">{avisos}</div>
           </main>
 
           <aside className="lg:h-full lg:overflow-y-auto lg:min-h-0 lg:pr-1 mt-3 lg:mt-0">
-            <div className="hidden lg:flex gap-0.5 mb-3 rounded-xl border border-borde/70 bg-sedimento/40 p-1">
+            <div className="riel hidden lg:flex gap-0.5 mb-3 rounded-xl border border-borde/70 bg-sedimento/40 p-1">
               <TabBtn abrir={setHoja} id="dinos" label="Dinos" badge={puedePuntuar} icon="dinos"/>
               <TabBtn abrir={setHoja} id="mercado" label="Mercado" icon="mercado"/>
               <TabBtn abrir={setHoja} id="equipo" label="Equipo" badge={p.tools.filter(t=>!t.used).length} icon="equipo"/>
@@ -553,7 +591,7 @@ function Game({g, setG, onRestart}){
         </div>
       </div>
 
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 flex bg-sedimento/98"
+      <nav className="lg:hidden nav-mesa fixed bottom-0 inset-x-0 z-30 flex bg-sedimento"
         style={{paddingBottom:'env(safe-area-inset-bottom)', boxShadow:'0 -4px 0 rgba(0,0,0,.3), 0 -12px 22px -10px rgba(0,0,0,.7)'}}>
         <TabBtn abrir={setHoja} id="dinos" label="Dinos" badge={puedePuntuar} icon="dinos" full/>
         <TabBtn abrir={setHoja} id="mercado" label="Mercado" icon="mercado" full/>

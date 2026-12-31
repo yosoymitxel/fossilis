@@ -96,4 +96,13 @@ function reach(g,p,max){
     }}
   out.delete(p.pos); return [...out];
 }
-Object.assign(FG.core, {digTargets, extractTargets, moveTargets, sandTargets, climbTargets, reach, planSlide, planDig, pushPawn, applyOps});
+/* Casillas donde una herramienta puede actuar ahora mismo (la linterna, donde cabe una loseta). */
+function toolTargets(g,p,e){
+  const todas = [...Array(25).keys()], arriba = i => g.cells[i][g.cells[i].length-1];
+  if(e.t==='move') return reach(g,p,e.n);
+  if(e.t==='lantern') return g.discard.length ? todas.filter(i=>g.cells[i].length<2) : [];
+  if(e.t==='removeTop') return todas.filter(i=>g.cells[i].length>0);
+  const del = todas.filter(i=>g.cells[i].length && arriba(i).mat===e.mat);
+  return e.t==='slide' ? del.filter(i=>['N','S','E','O'].some(d=>planDig(g,i,d).ok)) : del;
+}
+Object.assign(FG.core, {toolTargets, digTargets, extractTargets, moveTargets, sandTargets, climbTargets, reach, planSlide, planDig, pushPawn, applyOps});

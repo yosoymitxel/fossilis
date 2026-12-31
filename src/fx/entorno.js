@@ -26,7 +26,7 @@ if(typeof document !== 'undefined'){
 const SUAVE = typeof window!=='undefined' && window.matchMedia
   ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
 /* Ajustes y partida viven en localStorage; si el navegador lo niega, se juega sin memoria. */
-const CLAVE_AJUSTES = 'fossilis.ajustes.v1', CLAVE_PARTIDA = 'fossilis.partida.v1';
+const CLAVE_AJUSTES = 'fossilis.ajustes.v1', CLAVE_PARTIDA = 'fossilis.partida.v1', CLAVE_MESA = 'fossilis.mesa.v1';
 const leer = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
 const escribir = (k,v) => { try { v===null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
 const AJUSTES = Object.assign({animacion: !SUAVE, sonido: true, volumen: .8, ambiente: true,
@@ -39,6 +39,45 @@ const partidaGuardada = () => {
   return g && Array.isArray(g.players) && Array.isArray(g.cells) && g.cells.length===25 && !g.over ? g : null;
 };
 const quieto = () => !AJUSTES.animacion;
+/* La última mesa (nombres, bots y reglas) vuelve puesta en la siguiente expedición. */
+const guardarMesa = m => escribir(CLAVE_MESA, m);
+const mesaGuardada = () => {
+  const m = leer(CLAVE_MESA);
+  return m && Array.isArray(m.players) && m.players.length>=2 && m.players.length<=5 && m.opts ? m : null;
+};
+
+/* ============================================================
+   ATRÁS · el botón del teléfono o del navegador cierra lo que está encima
+   Cada capa abierta (pantalla, hoja, selección) es una entrada del historial;
+   al cerrarla desde la interfaz se retira su entrada, así nunca sobran ni faltan.
+   ============================================================ */
+const CAPAS = [];
+let prof = 0, ignorar = 0, pendiente = false;
+const cuadrar = () => {
+  pendiente = false;
+  if(ignorar) return;                                   // hay un salto en curso: se cuadra al llegar
+  while(prof < CAPAS.length) history.pushState({fsl:++prof}, '');
+  if(prof > CAPAS.length){ const n = CAPAS.length - prof; prof = CAPAS.length; ignorar++; history.go(n); }
+};
+const pedirCuadre = () => { if(!pendiente){ pendiente = true; setTimeout(cuadrar, 0); } };
+if(typeof window!=='undefined'){
+  history.replaceState({fsl:0}, '');
+  window.addEventListener('popstate', e=>{
+    if(ignorar){ ignorar--; pedirCuadre(); return; }
+    prof = (e.state && e.state.fsl) || 0;
+    while(CAPAS.length > prof) CAPAS.pop().fn();
+    pedirCuadre();
+  });
+}
+const useAtras = (activa, fn) => {
+  const ref = React.useRef(fn); ref.current = fn;
+  React.useEffect(()=>{
+    if(!activa) return;
+    const capa = {fn:()=>ref.current()};
+    CAPAS.push(capa); pedirCuadre();
+    return ()=>{ const k = CAPAS.indexOf(capa); if(k>=0){ CAPAS.splice(k,1); pedirCuadre(); } };
+  },[activa]);
+};
 
 /* 'gabinete' es la sala oscura en toda la app; los otros temas son salas únicas. */
 const TEMAS = ['gabinete','vitrina','modular','libreta','seccion'];
@@ -130,4 +169,4 @@ const ADAPTE = {
 };
 const MOT = () => (typeof window!=='undefined' && motorAnime() && !SUAVE && AJUSTES.animacion) ? ADAPTE : null;
 const MUELLE = {type:'spring', stiffness:320, damping:32};
-Object.assign(FG.fx, {irPantallaCompleta, SUAVE, AJUSTES, guardarAjustes, RITMO, guardarPartida, partidaGuardada, quieto, MOT, MUELLE, syncAnim, TEMAS, TemaCtx, useTema, salaDe});
+Object.assign(FG.fx, {irPantallaCompleta, SUAVE, AJUSTES, guardarAjustes, RITMO, guardarPartida, partidaGuardada, guardarMesa, mesaGuardada, useAtras, quieto, MOT, MUELLE, syncAnim, TEMAS, TemaCtx, useTema, salaDe});

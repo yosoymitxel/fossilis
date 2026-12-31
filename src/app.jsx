@@ -1,7 +1,7 @@
 const {useState, useEffect} = React;
 const {setupGame, sembrar} = FG.core;
 const {Portada, Setup, Game, Final, Momento} = FG.ui;
-const {TemaCtx, AJUSTES, guardarAjustes, TEMAS, guardarPartida, partidaGuardada, quieto} = FG.fx;
+const {TemaCtx, AJUSTES, guardarAjustes, TEMAS, guardarPartida, partidaGuardada, quieto, useAtras} = FG.fx;
 function App(){
   const [g,setG] = useState(null);
   const [vista,setVista] = useState('portada');          // portada | setup (sin partida en curso)
@@ -16,6 +16,8 @@ function App(){
   },[tema]);
   useEffect(()=>{ if(g) guardarPartida(g); },[g]);
   const salir = () => { setG(null); setCierre(false); setVista('portada'); };
+  useAtras(!!g, salir);                                  // atrás desde la mesa: a la portada, con la partida guardada
+  useAtras(!g && vista==='setup', ()=>setVista('portada'));
   const continuar = () => {
     const s = partidaGuardada(); if(!s) return;
     sembrar((Date.now() ^ s.seed) >>> 0);                // el azar sigue, ya no desde la semilla original
@@ -26,7 +28,7 @@ function App(){
     ? <Momento m={{k:'cierre'}} onFin={()=>setCierre(true)}/>
     : <Final g={g} onRestart={()=>{ setG(null); setCierre(false); setVista('setup'); }} onPortada={salir}/>;
   else if(g) pantalla = <Game g={g} setG={setG} onRestart={salir}/>;
-  else if(vista==='setup') pantalla = <Setup onVolver={()=>setVista('portada')} onStart={cfg=>setG(setupGame(cfg))}/>;
+  else if(vista==='setup') pantalla = <Setup reemplaza={!!partidaGuardada()} onVolver={()=>setVista('portada')} onStart={cfg=>setG(setupGame(cfg))}/>;
   else pantalla = <Portada guardada={partidaGuardada()} onContinuar={continuar} onNueva={()=>setVista('setup')}/>;
   return <TemaCtx.Provider value={[tema,setTema]}>{pantalla}</TemaCtx.Provider>;
 }

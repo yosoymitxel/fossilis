@@ -1,15 +1,16 @@
 const {useState, useMemo, useEffect} = React;
 const {BONE, MAT, CHAR, CHAR_KEYS, SKILL_SLOT_VP} = FG.data;
-const {has, bonePlaster, labCap, marketCap, totalBones, step, DIRS, ortho} = FG.core;
+const {has, bonePlaster, labCap, marketCap, totalBones, extractTargets, toolTargets, RANURAS, puedeMartillo, step, DIRS, ortho} = FG.core;
 const {ERA_COL, eraDe, Silueta, TEX_URL} = FG.ui;
 const {Hoja, DinoCard, MarketCard, Btn, BtnEra, BtnEraSec, Peon, Frags} = FG.ui;
 const {Bone, Hammer, Yeso, Ico, IcoDino, AvisoIco} = FG.ui;
 const {flotanteEn, PALETA, anillo} = FG.fx;
-const {Pausa} = FG.ui;
+const {Pausa, ComoSeJuega} = FG.ui;
 function Hojas({g,p,col,onRestart,hoja,setHoja,run,sel,setSel,canAfford}){
   const [ham,setHam] = useState(null);
   const [claim,setClaim] = useState(null);
-  const cerrar = () => { setHam(null); setClaim(null); setHoja(null); };
+  const [seguro,setSeguro] = useState(null);
+  const cerrar = () => { setHam(null); setClaim(null); setSeguro(null); setHoja(null); };
   if(!hoja) return null;
   const hum = !p.isAI;
 
@@ -28,26 +29,35 @@ function Hojas({g,p,col,onRestart,hoja,setHoja,run,sel,setSel,canAfford}){
         <p className="text-[11px] text-tenue mt-3">Ocupas la ranura {p.skills.length+1}. Si la dejabas vacía valía {SKILL_SLOT_VP[p.skills.length]} PV.</p>
       </Hoja>);
     const uniq = [...new Set(items)];
+    const lejos = !extractTargets(g,p).includes(hoja.cell);
+    const motivo = !hum ? 'Juega '+p.name+': por ahora solo puedes mirar.'
+      : g.phase!=='actions' ? 'Ya pasaste las acciones de este turno.'
+      : lejos ? 'Ponte en una loseta de al lado para extraer.'
+      : g.energy<1 ? 'Te quedaste sin energía este turno.' : null;
+    const piden = o => g.dinoRow.concat(p.lab).filter(d=>d && d.bones.includes(o)).map(d=>d.name);
     return (
-      <Hoja title="Fosa abierta" sub={'Tienes '+p.plaster+' de yeso'} onClose={cerrar}>
+      <Hoja title={items.length ? 'Fosa abierta' : 'Fosa vacía'} sub={'Tienes '+p.plaster+' de yeso'} onClose={cerrar}>
+        {motivo && items.length>0 && <p className="text-[13px] text-cinta mb-2.5">{motivo}</p>}
+        {items.length===0 && <p className="text-[13px] text-tenue">Aquí ya no queda nada que sacar.</p>}
         <div className="grid gap-2">
           {uniq.map(o=>{
             if(o==='martillo'){
-              const cap = has(p,'martillo2')?2:1, dis = g.hammers>=cap || !g.skillRow.length;
-              return <button key={o} disabled={dis} onClick={()=>setHam(0)}
-                className="flex items-center gap-3 rounded-xl border border-borde p-3 disabled:opacity-30 hover:border-cinta transition-colors">
+              const llenas = p.skills.length>=RANURAS, dis = !puedeMartillo(g,p);
+              return <button key={o} disabled={dis||!!motivo} onClick={()=>setHam(0)}
+                className="flex items-center gap-3 rounded-xl border border-borde p-3 disabled:border-dashed enabled:hover:border-cinta transition-colors">
                 <span className="w-9 h-9 rounded-lg bg-piedra/25 text-piedra flex items-center justify-center shrink-0"><Hammer s={20}/></span>
                 <span className="flex-1 text-left"><span className="disp font-bold text-[14px] block">Martillo</span>
-                  <span className="text-[11px] text-tenue">{dis?'ya cogiste uno este turno':'lo cambias por una habilidad'}</span></span>
+                  <span className="text-[11px] text-tenue">{llenas?'tus tres ranuras de habilidad están ocupadas':dis?'ya cogiste uno este turno':'lo cambias por una habilidad'}</span></span>
                 <span className="text-[12px] text-cinta shrink-0">0 yeso</span></button>;
             }
             const c = bonePlaster(p,o), dis = p.plaster<c, n = items.filter(x=>x===o).length;
-            return <button key={o} disabled={dis} onClick={()=>run('extract',{cell:hoja.cell, item:o})}
-              className="flex items-center gap-3 rounded-xl border border-borde p-3 disabled:opacity-30 hover:border-cinta transition-colors">
+            const quien = piden(o);
+            return <button key={o} disabled={dis||!!motivo} onClick={()=>run('extract',{cell:hoja.cell, item:o})}
+              className="flex items-center gap-3 rounded-xl border border-borde p-3 disabled:border-dashed enabled:hover:border-cinta transition-colors">
               <span className="w-9 h-9 rounded-lg bg-hueso/10 text-hueso flex items-center justify-center shrink-0"><Bone t={o} s={21}/></span>
               <span className="flex-1 text-left"><span className="disp font-bold text-[14px] block">{BONE[o].es}{n>1 && <span className="text-tenue font-normal"> ×{n}</span>}</span>
-                <span className="text-[11px] text-tenue">{BONE[o].end} PV si te lo quedas</span></span>
-              <span className={'text-[12px] shrink-0 '+(dis?'text-arcilla':'text-cinta')}>{c} yeso{c>1?'s':''}</span></button>;
+                <span className="text-[11px] text-tenue">{BONE[o].end} PV si te lo quedas{quien.length>0 && (quien.length>1?' · lo piden ':' · lo pide ')+quien.join(', ')}</span></span>
+              <span className={'text-[12px] shrink-0 '+(dis?'text-arcilla':'text-cinta')}>{c} yeso{c>1?'s':''}{dis && <span className="block text-right text-[11px]">te falta{c-p.plaster>1?'n':''} {c-p.plaster}</span>}</span></button>;
           })}
         </div>
       </Hoja>);
@@ -72,7 +82,9 @@ function Hojas({g,p,col,onRestart,hoja,setHoja,run,sel,setSel,canAfford}){
                   </div>}
                 {perfecto
                   ? <BtnEra color={ERA_COL[eraDe(d)]} dis={!hum} on={()=>run('scoreLab',{labIndex:i})}>Donar al museo · {d.perfect} PV</BtnEra>
-                  : <BtnEraSec color={ERA_COL[eraDe(d)]} dis={!hum||!d.assigned.length} on={()=>run('scoreLab',{labIndex:i})}>Donar incompleto · {parcial} PV</BtnEraSec>}
+                  : <BtnEraSec color={ERA_COL[eraDe(d)]} dis={!hum||!d.assigned.length}
+                      on={()=>seguro===i ? (setSeguro(null), run('scoreLab',{labIndex:i})) : setSeguro(i)}>
+                      {seguro===i ? 'Toca otra vez: '+parcial+' PV y pierdes los '+d.perfect : 'Donar incompleto · '+parcial+' PV'}</BtnEraSec>}
               </DinoCard>
             </div>);
         })}
@@ -119,7 +131,7 @@ function Hojas({g,p,col,onRestart,hoja,setHoja,run,sel,setSel,canAfford}){
 
   if(hoja==='equipo'){
     if(sel && sel.m==='tool' && sel.step==='tile') return (
-      <Hoja title="Linterna" sub={'Te quedan '+sel.left+' losetas por devolver'} onClose={cerrar}>
+      <Hoja title="Linterna" sub={sel.left===1 ? 'Te queda 1 loseta por devolver' : 'Puedes devolver '+sel.left+' losetas'} onClose={()=>{ setSel(null); cerrar(); }}>
         <div className="flex flex-wrap gap-2">
           {g.discard.map(t=>
             <button key={t.id} onClick={()=>{setHoja(null); setSel({...sel, step:'cell', tileId:t.id});}}
@@ -129,6 +141,8 @@ function Hojas({g,p,col,onRestart,hoja,setHoja,run,sel,setSel,canAfford}){
               <span className="relative"><Frags t={t} s={13}/></span></button>)}
         </div>
       </Hoja>);
+    const sinObjetivo = s => s.card.eff.t!=='energy' && !toolTargets(g,p,s.card.eff).length;
+    const vecinos = p.pos===null ? [] : g.players.filter(q=>q!==p && q.pos!==null && ortho(p.pos).includes(q.pos));
     return (
       <Hoja title="Tu equipo" sub={p.name} onClose={cerrar}>
         <h4 className="disp font-bold text-[13px] mb-2">Almacén</h4>
@@ -153,12 +167,14 @@ function Hojas({g,p,col,onRestart,hoja,setHoja,run,sel,setSel,canAfford}){
                 <div className="min-w-0 flex-1">
                   <div className="disp font-bold text-[14px]">{s.card.n} {s.card.vp>0 && <span className="text-tenue font-normal text-[11px]">{s.card.vp} PV</span>}</div>
                   <div className="text-[11px] text-tenue leading-snug">{s.card.d}</div>
+                  {!s.used && hum && (g.phase!=='actions' ? <div className="text-[11px] text-cinta mt-0.5">Se usa durante las acciones.</div>
+                    : sinObjetivo(s) && <div className="text-[11px] text-cinta mt-0.5">Ahora no hay dónde usarla.</div>)}
                 </div>
-                <Btn dis={s.used||!hum||g.phase!=='actions'} tone="p"
+                <Btn dis={s.used||!hum||g.phase!=='actions'||sinObjetivo(s)} tone="p"
                   on={()=>{ const e=s.card.eff;
                     if(e.t==='energy') return run('tool',{toolIndex:i});
-                    if(e.t==='lantern') return setSel({m:'tool', ti:i, step:'tile', left:e.n});
-                    setSel({m:'tool', ti:i}); setHoja(null); }}>{s.used?'Usada':'Usar'}</Btn>
+                    if(e.t==='lantern') return setSel({m:'tool', ti:i, step:'tile', left:s.resta ?? e.n});
+                    setSel({m:'tool', ti:i}); setHoja(null); }}>{s.used?'Usada':s.resta?'Seguir · '+s.resta:'Usar'}</Btn>
               </div>))}</div>}
 
         <h4 className="disp font-bold text-[13px] mt-4 mb-2">Habilidades</h4>
@@ -170,10 +186,11 @@ function Hojas({g,p,col,onRestart,hoja,setHoja,run,sel,setSel,canAfford}){
             : <div key={i} className="rounded-xl border border-dashed border-borde p-3 text-[12px] text-tenue">
                 Ranura libre{SKILL_SLOT_VP[i]>0 && ' · vale '+SKILL_SLOT_VP[i]+' PV si no la ocupas'}</div>)}
         </div>
-        {has(p,'empujar') && <Btn cls="mt-2 w-full" dis={g.usedSkill.empujar||!hum}
-          on={()=>{ const t=g.players.find(q=>q!==p && q.pos!==null && p.pos!==null && ortho(p.pos).includes(q.pos));
-            if(t) run('skillPush',{targetId:t.id, dir:Object.keys(DIRS).find(k=>step(p.pos,k)===t.pos)}); }}>
-          Dar un codazo al vecino</Btn>}
+        {has(p,'empujar') && <div className="mt-2 grid gap-2">
+          {vecinos.map(t=><Btn key={t.id} cls="w-full" dis={g.usedSkill.empujar||!hum}
+            on={()=>run('skillPush',{targetId:t.id, dir:Object.keys(DIRS).find(k=>step(p.pos,k)===t.pos)})}>Dar un codazo a {t.name}</Btn>)}
+          <p className="text-[11px] text-tenue">{g.usedSkill.empujar ? 'Ya diste el codazo de este turno.' : vecinos.length ? 'Lo empuja 2 espacios en línea recta.' : 'Codazo: ponte al lado de alguien para empujarlo.'}</p>
+        </div>}
 
         <h4 className="disp font-bold text-[13px] mt-4 mb-2">Colección · {p.scored.length}</h4>
         <div className="flex flex-wrap gap-1.5">
@@ -214,10 +231,11 @@ function Hojas({g,p,col,onRestart,hoja,setHoja,run,sel,setSel,canAfford}){
       </Hoja>);
   }
 
-  if(hoja==='pausa') return <Pausa onClose={cerrar} verLog={()=>setHoja('log')} onRestart={onRestart}/>;
+  if(hoja==='pausa') return <Pausa onClose={cerrar} verLog={()=>setHoja('log')} verAyuda={()=>setHoja('ayuda')} onRestart={onRestart}/>;
+  if(hoja==='ayuda') return <ComoSeJuega onClose={()=>setHoja('pausa')}/>;
 
   if(hoja==='log') return (
-    <Hoja title="Registro" sub="Lo que ha pasado, de lo último a lo primero" onClose={cerrar}>
+    <Hoja title="Registro" sub="Lo que ha pasado, de lo último a lo primero" onClose={()=>setHoja('pausa')}>
       <div className="space-y-1.5">
         {g.log.slice().reverse().map((l,i)=>
           <p key={i} className={'text-[12px] leading-snug '+(l.t.startsWith('EVENTO')?'text-arcilla font-medium':l.t.startsWith('—')?'text-cinta':'text-tenue')}>{l.t}</p>)}

@@ -1,5 +1,5 @@
 const {useState, useRef, useEffect, useLayoutEffect} = React;
-const {MOT, MUELLE, useTema, salaDe} = FG.fx;
+const {MOT, MUELLE, useTema, salaDe, useAtras} = FG.fx;
 function Hoja({title, sub, onClose, children, wide, col, sala='libreta'}){
   const panel = useRef(null), velo = useRef(null), previo = useRef(null);
   const [saliendo, setSaliendo] = useState(false);
@@ -15,6 +15,8 @@ function Hoja({title, sub, onClose, children, wide, col, sala='libreta'}){
     m.animate(panel.current, {transform:['translateY(0px)','translateY(100%)']},
       {duration:.26, ease:[.4,0,1,1]}).finished.then(onClose, onClose);
   };
+
+  useAtras(true, cerrar);
 
   useLayoutEffect(()=>{
     const m = MOT(); if(!m || !panel.current) return;

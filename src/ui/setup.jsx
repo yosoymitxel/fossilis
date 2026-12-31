@@ -1,18 +1,19 @@
 const {useState} = React;
 const {COLORS} = FG.data;
 const {TEX, Peon, Ico} = FG.ui;
-const {irPantallaCompleta, useTema, salaDe, son} = FG.fx;
+const {irPantallaCompleta, useTema, salaDe, son, guardarMesa, mesaGuardada} = FG.fx;
 const BOTS = ['Anning','Cope','Marsh','Owen','Bakker'];
 const REGLAS = [
   ['agresivas','Habilidades de enfrentamiento','Entran en la fila las habilidades que fastidian al rival'],
   ['lotes','Lotes y variedad al final','Puntos extra por colecciones variadas'],
   ['mayorias','Mayorías al final','Puntos para quien más tenga de cada cosa'],
 ];
-function Setup({onStart, onVolver}){
+function Setup({onStart, onVolver, reemplaza}){
+  const [previa] = useState(mesaGuardada);
   const [tema] = useTema();
-  const [mesa,setMesa] = useState([{name:'Jugador 1', isAI:false},{name:BOTS[0], isAI:true},{name:BOTS[1], isAI:true}]);
+  const [mesa,setMesa] = useState(previa ? previa.players : [{name:'Jugador 1', isAI:false},{name:BOTS[0], isAI:true},{name:BOTS[1], isAI:true}]);
   const [seed,setSeed] = useState(()=>Math.floor(Math.random()*99999));
-  const [opts,setOpts] = useState({agresivas:true, lotes:true, mayorias:true});
+  const [opts,setOpts] = useState(previa ? previa.opts : {agresivas:true, lotes:true, mayorias:true});
   const humanos = mesa.filter(s=>!s.isAI).length;
   const libre = (bot, lista) => {
     const usados = lista.map(s=>s.name);
@@ -28,8 +29,9 @@ function Setup({onStart, onVolver}){
 
   const start = () => {
     irPantallaCompleta(); son('abrir');
-    onStart({seed:Number(seed)||1, opts,
-      players: mesa.map((s,i)=>({name:(s.name||'').trim() || (s.isAI?'Bot ':'Jugador ')+(i+1), isAI:s.isAI}))});
+    const players = mesa.map((s,i)=>({name:(s.name||'').trim() || (s.isAI?'Bot ':'Jugador ')+(i+1), isAI:s.isAI}));
+    guardarMesa({players, opts});
+    onStart({seed:Number(seed)||1, opts, players});
   };
   return (
     <div data-sala={salaDe('modular', tema)} className="pantalla min-h-[100svh] bg-esquisto text-hueso px-4 pt-5 pb-28 lg:py-10">
@@ -82,6 +84,7 @@ function Setup({onStart, onVolver}){
                 className="btn-fisico w-11 h-11 rounded-lg bg-sedimento border-[1.5px] border-borde flex items-center justify-center shrink-0"><Ico k="azar" s={19}/></button>
             </div>
             <div className="empezar">
+              {reemplaza && <p className="text-[12px] text-tenue text-center mb-1.5">Reemplaza la excavación que tienes guardada.</p>}
               <button onClick={start} className="btn-fisico w-full bg-cinta sobre-acento disp font-extrabold text-[17px] py-3.5 rounded-xl active:scale-[.97] transition-transform">
                 Abrir el yacimiento</button>
             </div>

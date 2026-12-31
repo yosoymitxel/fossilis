@@ -18,7 +18,8 @@ function Opciones(){
   const [tema] = useTema();
   const [aj,setAj] = useState({...AJUSTES});
   const cambiar = (k,v) => {
-    AJUSTES[k] = v; guardarAjustes(); setAj({...AJUSTES});
+    AJUSTES[k] = v; if(k==='pistas' && v) AJUSTES.vistas = [];   // encenderlas otra vez las repite desde el principio
+    guardarAjustes(); setAj({...AJUSTES});
     if(k==='animacion') syncAnim();
     if(k==='volumen') volumen();
     if(k==='sonido' || k==='ambiente') ambiente();

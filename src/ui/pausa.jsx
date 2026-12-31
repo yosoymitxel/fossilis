@@ -10,11 +10,13 @@ const Fila = ({icono, titulo, nota, accion, texto}) => (
     {texto && <span className="text-[12px] text-cinta shrink-0">{texto}</span>}
   </button>
 );
-function Pausa({onClose, verLog, onRestart}){
+function Pausa({onClose, verLog, verAyuda, onRestart}){
   return (
     <Hoja title="Partida en pausa" sub="Nadie juega mientras esto esté abierto" sala="modular" onClose={onClose}>
       <div className="grid gap-2">
-        <Fila icono="pausa" titulo="Ver el registro"
+        <Fila icono="pista" titulo="Cómo se juega"
+          nota="Las reglas en seis pasos" accion={verAyuda}/>
+        <Fila icono="turno" titulo="Ver el registro"
           nota="Todo lo que ha pasado, de lo último a lo primero" accion={verLog}/>
         <Opciones/>
       </div>

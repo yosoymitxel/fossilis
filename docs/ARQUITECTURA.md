@@ -58,6 +58,7 @@ Requiere servidor estático (los `fetch` de desarrollo no funcionan con `file://
 | ui/tablero.jsx | La casilla del tablero | Cell |
 | ui/cartas.jsx | Cartas de dino y de mercado | DinoCard, MarketCard |
 | ui/setup.jsx | Menú de partida | Setup |
+| ui/ayuda.jsx | Cómo se juega (portada y pausa) | ComoSeJuega |
 | ui/pausa.jsx | Hoja de pausa | Pausa |
 | ui/final.jsx | Pantalla final | Final |
 | ui/hojas.jsx | Las hojas de consulta | Hojas |
@@ -136,7 +137,4 @@ documentado; `motion` quedó retirado de `index.html`.
 con el Emblema es el estado correcto.
 - El modo desarrollo (`desarrollo.html`) mantiene Tailwind CDN y Babel en navegador: avisan en
   consola y tardan ~2 s más. La versión publicada no los usa.
-- La partida no se persiste entre recargas (decisión de prototipo).
-- Partida a 768: usa el layout móvil; la barra inferior fija puede tapar la primera fila
-  de acciones hasta hacer scroll. Es comportamiento previo, no del sistema de temas; no
-  se tocó el layout del juego.
+- `fx/entorno.js` lleva el botón atrás (`useAtras`): cada capa abierta es una entrada del historial.
