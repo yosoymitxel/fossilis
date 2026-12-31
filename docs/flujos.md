@@ -32,6 +32,10 @@ del juego de mesa: acciones, mercado y laboratorio.
 | F16 Partida entera por la interfaz | Llega al final | | |
 | F17 Extraer con el ratón | Cualquier fosa | Algunas filas no respondían; las flechas de cavar también perdían clics | Crítica |
 | F18 Temas claros | Texto legible | Texto oscuro sobre fondo negro | Crítica |
+| F19 Tocar un botón apagado | Dice qué falta | Mudo | Alta |
+| F20 Mirar mi equipo en el turno del bot | El mío | El del bot, con el título "Tu equipo" | Alta |
+| F21 Opciones desde la pausa | Ida y vuelta | Todo en una lista larga, con "Seguir" al fondo | Media |
+| F22 Tablero con teclado | Las flechas lo recorren | Solo tabulador, casilla a casilla | Baja |
 
 `npm run prueba:reglas` cubre lo que no se ve: en 240 partidas de bots todos cierran con los mismos turnos. Antes el
 turno que agotaba el último depósito se descontaba de la ronda final y siempre alguien jugaba uno menos.

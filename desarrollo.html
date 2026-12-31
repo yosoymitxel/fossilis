@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="estilos/escena.css">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
-tailwind.config = { theme: { extend: {
+tailwind.config = { future:{hoverOnlyWhenSupported:true}, theme: { extend: {
   colors: {
     esquisto :'rgb(var(--fondo) / <alpha-value>)',
     sedimento:'rgb(var(--superficie) / <alpha-value>)',
@@ -27,6 +27,11 @@ tailwind.config = { theme: { extend: {
     arena    :'rgb(var(--arena) / <alpha-value>)',
     arcilla  :'rgb(var(--arcilla) / <alpha-value>)',
     piedra   :'rgb(var(--piedra) / <alpha-value>)'
+  },
+  textColor: {
+    cinta  :'rgb(var(--acento-letra) / <alpha-value>)',
+    arena  :'rgb(var(--arena-letra) / <alpha-value>)',
+    arcilla:'rgb(var(--arcilla-letra) / <alpha-value>)'
   },
   fontFamily: {
     display:['Archivo','system-ui','sans-serif'],

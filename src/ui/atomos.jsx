@@ -1,6 +1,6 @@
 const {useRef, useEffect, useState} = React;
 const {FR} = FG.data;
-const {FragIc, EraIco, eraDe, Ic, Ico, ICONO} = FG.ui;
+const {FragIc, EraIco, eraDe, Ic, Ico, ICONO, tintaDe} = FG.ui;
 const {MOT, quieto} = FG.fx;
 const Coste = ({c, s=13}) => {
   const ks = FR.concat('comodin').filter(k=>c[k]);
@@ -10,8 +10,8 @@ const Coste = ({c, s=13}) => {
 
 const Btn = ({on, dis, children, tone='n', cls=''}) => (
   <button onClick={on} disabled={dis}
-    className={'px-3 py-2 rounded-lg text-[13px] font-medium transition-[transform,color,background-color,border-color,opacity,filter,box-shadow] active:scale-[.97] disabled:opacity-30 disabled:cursor-not-allowed disabled:active:scale-100 inline-flex items-center justify-center gap-1.5 btn-fisico '+
-      (tone==='p' ? 'bg-cinta sobre-acento hover:brightness-110 ' : tone==='g' ? 'border-[1.5px] border-borde text-tenue hover:text-hueso hover:border-tenue ' : 'bg-borde sobre-borde hover:brightness-110 ')+cls}>
+    className={'min-h-11 px-3 py-2 rounded-lg text-[13px] font-medium inline-flex items-center justify-center gap-1.5 btn-fisico '+
+      (tone==='p' ? 'bg-cinta sobre-acento ' : tone==='g' ? 'border-[1.5px] border-borde bg-sedimento text-hueso ' : 'bg-borde sobre-borde ')+cls}>
     {children}
   </button>
 );
@@ -30,13 +30,13 @@ const Peon = ({color, letra, s=24, activo}) => (
 
 const BtnEra = ({color, on, dis, children}) => (
   <button onClick={on} disabled={dis}
-    className="w-full py-3 rounded-xl disp font-bold text-[14px] transition-[transform,color,background-color,border-color,opacity,filter,box-shadow] active:scale-[.98] disabled:opacity-30 disabled:active:scale-100 btn-fisico"
+    className="w-full py-3 rounded-xl disp font-bold text-[14px] btn-fisico"
     style={{background:color, color:'#0C1112'}}>{children}</button>
 );
 const BtnEraSec = ({color, on, dis, children}) => (
   <button onClick={on} disabled={dis}
-    className="w-full py-2.5 rounded-xl font-medium text-[13px] transition-[transform,color,background-color,border-color,opacity,filter,box-shadow] active:scale-[.98] disabled:opacity-30"
-    style={{border:'1.5px solid '+color+'99', color:color}}>{children}</button>
+    className="w-full min-h-11 py-2 px-2 rounded-xl font-medium text-[13px]"
+    style={{border:'1.5px solid '+color+'99', color:tintaDe(color)}}>{children}</button>
 );
 
 function Banda({banda}){
@@ -55,18 +55,16 @@ function Banda({banda}){
 
 const BtnJ = ({on, dis, children, cls=''}) => (
   <button onClick={on} disabled={dis}
-    className={'btn-fisico bg-cinta sobre-acento py-3 px-4 rounded-xl disp font-bold text-[14px] transition-[transform,color,background-color,border-color,opacity,filter,box-shadow] active:scale-[.98] disabled:opacity-30 inline-flex items-center justify-center gap-2 '+cls}>{children}</button>
+    className={'btn-fisico bg-cinta sobre-acento py-3 px-4 rounded-xl disp font-bold text-[14px] inline-flex items-center justify-center gap-2 '+cls}>{children}</button>
 );
 const FICHAS_TEMA = [
   {id:'gabinete', nombre:'Gabinete', fondo:'#0D0F10', luz:'#CFE0E8'},
-  {id:'vitrina', nombre:'Vitrina', fondo:'#0D0F10', luz:'#CFE0E8'},
   {id:'modular', nombre:'Modular', fondo:'#EAE7E1', luz:'#3E7C8F'},
   {id:'libreta', nombre:'Libreta', fondo:'#E7DEC6', luz:'#A6382C'},
   {id:'seccion', nombre:'Sección', fondo:'#F1EDE3', luz:'#E4B054'},
 ];
 const NOTA_TEMA = {
   gabinete:'Toda la app en la sala a oscuras: luz de lámpara, vidrio y latón.',
-  vitrina:'Toda la app en la sala a oscuras: luz de lámpara, vidrio y latón.',
   modular:'Toda la app en piso claro: bloques rectos y teja.',
   libreta:'Toda la app en papel pautado: grafito y rojo lápiz.',
   seccion:'Toda la app en cal: carbón, líneas y luz de sol.',
@@ -81,7 +79,7 @@ function Temas(){
         return (
           <button key={t.id} type="button" data-tema={t.id} aria-pressed={on}
             onClick={()=>setTema(t.id)}
-            className={'btn-fisico min-h-11 inline-flex items-center gap-2 pl-2 pr-3 py-2 rounded-lg border-[1.5px] transition-colors '+
+            className={'btn-fisico min-h-11 inline-flex items-center gap-2 pl-2 pr-3 py-2 rounded-lg border-[1.5px] '+
               (on ? 'bg-cinta sobre-acento border-cinta' : 'bg-sedimento text-hueso border-borde hover:bg-borde/10')}>
             <span className="inline-flex items-center justify-center gap-[2px] w-5 h-5 rounded border border-borde/40 shrink-0"
               style={{background:t.fondo}} aria-hidden="true">
@@ -94,6 +92,14 @@ function Temas(){
       })}
     </div>);
 }
+/* Elegir uno entre pocos: todas las opciones a la vista y una ficha que se desliza hasta la elegida
+   (patrón "tabs" de transitions.dev, rehecho en CSS con columnas iguales). */
+const Segmentos = ({nombre, valor, opciones, cambiar, cls=''}) => (
+  <div role="group" aria-label={nombre} className={'segmentos '+cls}
+    style={{'--n':opciones.length, '--i':opciones.findIndex(o=>o[0]===valor)}}>
+    {opciones.map(([k,n,dis])=><button key={String(k)} type="button" aria-pressed={k===valor} disabled={dis}
+      onClick={()=>k!==valor && cambiar(k)}>{n}</button>)}
+  </div>);
 /* Número que rueda hasta su valor nuevo (PV): se ve sumar, no saltar. */
 function Rodante({n}){
   const [v,setV] = useState(n);
@@ -113,5 +119,5 @@ const svgIcono = (k, s, color) => {
   const o = ICONO[k]; if(!o) return '';
   return '<svg viewBox="'+o.vb+'" width="'+s+'" height="'+s+'" fill="'+color+'">'+o.d.map(d=>'<path d="'+d+'"/>').join('')+'</svg>';
 };
-Object.assign(FG.ui, {Rodante, svgIcono});
+Object.assign(FG.ui, {Rodante, svgIcono, Segmentos});
 Object.assign(FG.ui, {Coste, Btn, Frags, Peon, BtnEra, BtnEraSec, Banda, BtnJ, Temas, NOTA_TEMA, NOMBRE_TEMA});

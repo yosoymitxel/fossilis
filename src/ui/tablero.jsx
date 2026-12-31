@@ -21,7 +21,7 @@ function Cell({g, i, hi, dim, onClick, arrows, onArrow, coste}){
           data-tile={open?undefined:top.id} data-mat={open?undefined:top.mat}
           className={(open?'pit':'tile '+(stack.length===2?'h2':'h1'))+' relative w-full h-full '+(onClick&&!(dim&&!open)?'pickable ':'')+(hi?'pulso ':'')}
           style={Object.assign({}, open?{}:{background:MAT[top.mat].bg, color:MAT[top.mat].fg, '--mat':MAT[top.mat].bg, '--mat2':MAT[stack[0].mat].bg, '--giro':giroDe(top.id)},
-            hi?{outline:'2.5px solid rgb(var(--acento))', outlineOffset:'1px'}:{})}>
+            hi?{outline:'2.5px solid rgb(var(--acento-letra))', outlineOffset:'1px'}:{})}>
           {!open && <svg className="textura absolute inset-0 w-full h-full pointer-events-none">
             <rect width="100%" height="100%" fill={TEX_URL[top.mat]}/>
             <rect width="100%" height="100%" fill="url(#grBrillo)"/></svg>}
@@ -30,8 +30,8 @@ function Cell({g, i, hi, dim, onClick, arrows, onArrow, coste}){
                   <span key={k} className="absolute ficha text-hueso/90"
                     style={{left:p.x+'%', top:p.y+'%', transform:'translate(-50%,-50%) rotate('+p.rot+'deg)'}}>
                     {p.o==='martillo' ? <Ic k="martillo" s={14}/> : <Bone t={p.o} s={14}/>}</span>))}
-                {g.pits[i].length>4 && <span className="absolute bottom-0 right-0.5 text-[10px] text-hueso/70">+{g.pits[i].length-4}</span>}
-                {g.pits[i].length===0 && <span className="absolute inset-0 flex items-center justify-center text-[10px] text-hueso/40">vacía</span>}</>
+                {g.pits[i].length>4 && <span className="absolute bottom-0 right-0.5 text-[12px] text-hueso/90">+{g.pits[i].length-4}</span>}
+                {g.pits[i].length===0 && <span className="absolute inset-0 flex items-center justify-center text-[12px] text-tenue">vacía</span>}</>
             : <span className="absolute bottom-[3px] right-[3px] opacity-90"><Frags t={top} s={11}/></span>}
         </div>
       </div>

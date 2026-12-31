@@ -80,7 +80,7 @@ const useAtras = (activa, fn) => {
 };
 
 /* 'gabinete' es la sala oscura en toda la app; los otros temas son salas únicas. */
-const TEMAS = ['gabinete','vitrina','modular','libreta','seccion'];
+const TEMAS = ['gabinete','modular','libreta','seccion'];
 const TemaCtx = React.createContext(['gabinete', () => {}]);
 const useTema = () => React.useContext(TemaCtx);
 const salaDe = (base, tema) => tema==='gabinete' ? 'vitrina' : tema;

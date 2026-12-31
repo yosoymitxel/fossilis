@@ -1,54 +1,7 @@
 // Recorre los flujos en un navegador real, a tamaño de celular y de PC.
-// Uso: npm run prueba:flujos            (sirve esta carpeta)
-//      CON3D=1 deja cargar el yacimiento 3D
-//      FOSSILIS_URL=http://… node pruebas/flujos.mjs     CAPTURAS=carpeta   SOLO=F4,F7   CHROMIUM=/ruta
-import { nucleo } from './nucleo.mjs';
-import { createServer } from 'node:http';
-import { readFile, mkdir } from 'node:fs/promises';
-import { extname } from 'node:path';
-import { chromium } from 'playwright';
+// Uso: npm run prueba:flujos            (sirve esta carpeta)      SOLO=F4,F7  (variables: ver navegador.mjs)
+import { FG, act, aiStep, D, H, B, nueva, hasta, media, herramienta, url, abrir, cerrar } from './navegador.mjs';
 
-const RAIZ = new URL('..', import.meta.url), TIPOS = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.woff2':'font/woff2'};
-let url = process.env.FOSSILIS_URL, srv;
-if(!url){
-  srv = createServer(async (q,r)=>{ const p = q.url.split('?')[0];
-    try { r.setHeader('content-type', TIPOS[extname(p)] || 'text/html'); r.end(await readFile(new URL('.'+(p==='/'?'/index.html':p), RAIZ))); }
-    catch(e){ r.statusCode = 404; r.end(); } }).listen(0);
-  url = 'http://localhost:'+srv.address().port+'/';
-}
-const FG = nucleo(), {setupGame, act, aiStep} = FG.core, D = FG.data;
-const H = n => ({name:n, isAI:false}), B = n => ({name:n, isAI:true});
-const opts = {agresivas:true, lotes:true, mayorias:true};
-const nueva = (players, seed=7) => setupGame({seed, opts, players});
-const hasta = (g, ok) => { let n = 0; while(!ok(g) && n++<5000){ const s = aiStep(g); g = act(g, s.t, s); } return g; };
-const media = () => hasta(nueva([H('Ana'),B('Cope')]), g=>g.log.length>90 && g.turn===0 && g.phase==='actions' && g.energy===4 && g.players[0].pos!==null);
-const herramienta = k => ({card:{...D.TOOL_DESIGNS.find(t=>t.k===k), kind:'tool'}, used:false});
-
-const TAM = {celular:{width:390,height:844}, chico:{width:360,height:640}, guia:{width:500,height:900}, tableta:{width:768,height:1024}, apaisado:{width:844,height:390}, pc:{width:1440,height:900}};
-const base = {animacion:false, cinematicas:false, sonido:false, ambiente:false, ritmo:'rapido', pistas:false};
-const nav = await chromium.launch({executablePath:process.env.CHROMIUM || undefined, args:(process.env.CHROMIUM_ARGS||'').split(' ').filter(Boolean)});
-const CAP = process.env.CAPTURAS; if(CAP) await mkdir(CAP, {recursive:true});
-
-async function abrir(tam, {g, ajustes, media:m}={}){
-  const t = TAM[tam], tactil = t.width<1000;
-  const c = await nav.newContext({viewport:t, hasTouch:tactil, isMobile:tactil, reducedMotion:m||'no-preference'});
-  await c.route(/polyfork\.dev|wikipedia\.org/, r=>r.abort());
-  if(!process.env.CON3D) await c.route(/vendor\/three\//, r=>r.abort());   // sin tarjeta gráfica el 3D ahoga la prueba; el juego tiene respaldo
-  await c.addInitScript(([g,a])=>{ if(location.protocol==='about:' || sessionStorage.sembrado) return; sessionStorage.sembrado = 1;
-    localStorage.setItem('fossilis.ajustes.v1', JSON.stringify(a)); if(g) localStorage.setItem('fossilis.partida.v1', JSON.stringify(g));
-    Element.prototype.requestFullscreen = undefined; }, [g, {...base, ...ajustes}]);
-  const p = await c.newPage(); p.setDefaultTimeout(4000); p.fallos = [];
-  p.on('pageerror', e=>p.fallos.push(e.message));
-  await p.goto('about:blank'); await p.goto(url);
-  if(g) await p.getByText('Continuar la excavación').click();
-  p.estado = () => p.evaluate(()=>JSON.parse(localStorage.getItem('fossilis.partida.v1')));
-  p.celda = i => p.locator('[data-cell="'+i+'"] [role=button], [data-cell="'+i+'"] .tile, [data-cell="'+i+'"] .pit').first();
-  p.pestana = n => p.locator('button[aria-label="'+n+'"]:visible').click();
-  p.cta = r => p.locator('aside').getByRole('button', {name:r});
-  p.foto = async n => { if(CAP){ await p.waitForTimeout(450); await p.screenshot({path:CAP+'/'+n+'-'+tam+'.png'}); } };
-  await p.waitForTimeout(300);
-  return p;
-}
 const si = (v,m) => { if(!v) throw new Error(m); };
 const vecinas = i => { const r=Math.floor(i/5), c=i%5; return [r&&i-5, r<4&&i+5, c&&i-1, c<4&&i+1].filter(x=>x!==false && x!==0 || (x===0 && (i===1||i===5))); };
 /* ¿Se ve algo del color del peón en su casilla? Se mira la imagen, no el DOM: el 3D puede taparlo. */
@@ -95,7 +48,7 @@ flujo('F9','El botón atrás cierra lo de arriba y no se sale',['guia','pc'], as
 flujo('F10','Leer las reglas en plena partida',['guia','pc'], async t=>{ const p = await abrir(t,{g:media()}); await p.pestana('Pausa'); await p.getByRole('dialog').getByText('Cómo se juega').click();
   si(await p.getByText('Laboratorio').last().isVisible(),'sin reglas'); await p.foto('F10'); await p.getByLabel('Cerrar').click(); si(await p.getByText('Partida en pausa').isVisible(),'no vuelve a la pausa'); return p; });
 const conLosetas = () => { const g = media(); g.players[0].tiles = g.discard.splice(0,4).concat(FG.core.makeTile('stone'),FG.core.makeTile('stone')).map((t,k)=>({...t,id:'x'+k})); return g; };
-flujo('F11','Volver a las acciones si se pasó al mercado sin querer',['guia','pc'], async t=>{ const p = await abrir(t,{g:conLosetas()}); await p.cta(/Pasar al mercado/).click(); await p.foto('F11');
+flujo('F11','Volver a las acciones si se pasó al mercado sin querer',['guia','pc'], async t=>{ const p = await abrir(t,{g:conLosetas()}); await p.cta(/Pasar al mercado/).click(); si(await p.getByRole('dialog',{name:'Mercado'}).isVisible(),'no abre el mercado'); await p.getByLabel('Cerrar').click(); await p.waitForTimeout(150); await p.foto('F11');
   await p.cta(/Volver a las acciones/).click(); const e = await p.estado(); si(e.phase==='actions' && e.energy===4,'no volvió'); return p; });
 flujo('F12','Sin nada que comprar, el turno se termina directo',['guia','pc'], async t=>{ const g = media(); Object.assign(g.players[0],{tiles:[],lab:[],storage:{diente:0,femur:0,costilla:0,cadera:0,craneo:0}});
   const p = await abrir(t,{g}); await p.cta(/Terminar turno/).click(); si((await p.estado()).turn===0,'terminó con energía sin preguntar'); await p.foto('F12'); await p.cta(/toca otra vez/).click(); await p.waitForTimeout(80); si((await p.estado()).turn===1,'no terminó'); return p; });
@@ -107,7 +60,7 @@ flujo('F13','Todo lo del turno cabe sin desplazar',['celular','chico','guia','ta
 flujo('F14','Final: desglose, empate y repetir la mesa',['guia','pc'], async t=>{ const g = nueva([H('Ana'),H('Beto')]); g.remaining = 1; g.endTrigger = true; g.players.forEach(q=>q.vp=30);
   const p = await abrir(t); await p.getByText('Nueva expedición').click(); await p.getByLabel('Nombre del asiento 1').fill('Ana'); await p.getByText('Abrir el yacimiento').click(); await p.waitForTimeout(200);
   await p.evaluate(g=>localStorage.setItem('fossilis.partida.v1',JSON.stringify(g)), g); await p.reload(); await p.getByText('Continuar la excavación').click();
-  for(let k=0;k<6 && !await p.getByText('Otra excavación').isVisible();k++){ await p.cta(/Pasar al mercado|No comprar|Terminar turno|toca otra vez/).click(); await p.waitForTimeout(150); }
+  for(let k=0;k<6 && !await p.getByText('Otra excavación').isVisible();k++){ if(await p.getByRole('dialog').count()) await p.keyboard.press('Escape'); await p.cta(/Pasar al|Terminar turno|toca otra vez/).click(); await p.waitForTimeout(150); }
   si(await p.getByText('Empate: Ana y Beto').isVisible(),'el empate da un ganador'); si(await p.locator('details').count()===0,'acordeón nativo');
   await p.getByText(/Ver de dónde/).click(); await p.waitForTimeout(350); si(await p.getByText('Mayorías').isVisible(),'sin desglose'); await p.foto('F14');
   await p.getByText('Otra excavación').click(); si(await p.getByLabel('Nombre del asiento 1').inputValue()==='Ana','perdió los nombres'); return p; });
@@ -124,6 +77,16 @@ flujo('F17','Extraer del modo de siempre: botón y fosa, en cualquier fila',['gu
     const p = await abrir(t,{g}); await p.cta(/^Extraer/).click(); await p.locator('[data-cell="'+fosa+'"]').click({timeout:1500, force:true}); await p.waitForTimeout(120);
     si(await p.getByRole('dialog').count()===1,'la fosa '+fosa+' no responde al '+(t==='pc'?'ratón':'dedo')); await p.context().close(); }
   return abrir(t); });
+flujo('F19','Un botón apagado dice qué le falta',['chico','pc'], async t=>{ const g = media(); g.energy = 0; const p = await abrir(t,{g}); await p.cta(/^Extraer/).click({force:true});
+  si(/sin energía/.test(await p.locator('.estado').textContent()),'no explica'); si((await p.estado()).turn===0,'hizo algo'); await p.foto('F19');
+  g.players[0].tiles = []; const q = await abrir(t,{g}); await q.pestana('Mercado'); si(await q.getByText('Te faltan fragmentos.').first().isVisible(),'el mercado calla'); await p.context().close(); return q; });
+flujo('F20','Mientras juega el bot, tus hojas siguen siendo tuyas',['chico','pc'], async t=>{ const g = media(); g.turn = 1; g.players[0].tools = [herramienta('cafe')]; g.players[1].tools = []; const p = await abrir(t,{g, ajustes:{ritmo:'lento'}});
+  await p.pestana('Equipo'); si(await p.getByText('Café caliente').isVisible(),'enseña el equipo del bot'); si(await p.getByRole('dialog').getByRole('button',{name:'Usar'}).isDisabled(),'deja usarla fuera de turno'); await p.foto('F20'); return p; });
+flujo('F21','Opciones de la pausa, ida y vuelta',['chico','pc'], async t=>{ const p = await abrir(t,{g:media()}); await p.pestana('Pausa'); await p.getByRole('dialog').getByText('Opciones',{exact:true}).click();
+  await p.getByRole('button',{name:'Pausado'}).click(); si(await p.getByRole('button',{name:'Pausado'}).getAttribute('aria-pressed')==='true','no cambia el ritmo'); await p.foto('F21');
+  await p.getByLabel('Cerrar').click(); si(await p.getByText('Seguir excavando').isVisible(),'no vuelve a la pausa'); return p; });
+flujo('F22','Recorrer el tablero con las flechas del teclado',['pc'], async t=>{ const p = await abrir(t,{g:media()}); await p.celda(12).focus(); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowUp');
+  si(await p.evaluate(()=>document.activeElement.closest('[data-cell]').dataset.cell)==='8','el foco no se mueve'); await p.foto('F22'); return p; });
 flujo('F16','Partida completa jugada tocando la pantalla',['guia','pc'], async t=>{ const p = await abrir(t,{g:nueva([H('Ana'),B('Cope')],11)}); let n = 0;
   while(n++<400){
     if(await p.getByText('Otra excavación').isVisible()) break;
@@ -140,7 +103,7 @@ flujo('F16','Partida completa jugada tocando la pantalla',['guia','pc'], async t
     else if(s.t==='scoreRow'){ await p.pestana('Dinos'); await clic(D1.getByRole('button',{name:/Esqueleto completo/}).first()); }
     else if(s.t==='buy'){ await clic(p.cta(/Ver el mercado/)); await clic(D1.getByRole('button',{name:'Comprar'}).and(D1.locator(':enabled')).first()); }
     else if(s.t==='claim'){ await p.pestana('Dinos'); await clic(D1.getByRole('button',{name:'Llevar al laboratorio'}).first()); await clic(D1.getByRole('button',{name:/^Con /}).first()); }
-    else await clic(p.cta(/Pasar al|No comprar|Seguir|Terminar turno|toca otra vez/));
+    else await clic(p.cta(/Pasar al|Terminar turno|toca otra vez/));
     await p.waitForTimeout(25);
   }
   si(await p.getByText('Otra excavación').isVisible(),'no llegó al final en '+n+' pasos'); await p.foto('F16'); return p; });
@@ -153,4 +116,4 @@ await Promise.all(Array.from({length:Number(process.env.HILOS)||4}, async ()=>{ 
 res.sort((a,b)=>parseFloat(a.id.slice(1))-parseFloat(b.id.slice(1)) || a.id.localeCompare(b.id));
 res.forEach(r=>console.log((r.e?'FALLA ':'bien  ')+r.id.padEnd(4)+r.t.padEnd(9)+r.que+(r.e?' → '+r.e.slice(0,140):'')));
 console.log(res.filter(r=>!r.e).length+' bien, '+res.filter(r=>r.e).length+' fallos');
-await nav.close(); if(srv) srv.close(); process.exit(res.some(r=>r.e)?1:0);
+await cerrar(res.some(r=>r.e));

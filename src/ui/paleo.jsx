@@ -62,6 +62,8 @@ function arquetipo(d){
 const Silueta = ({d, s=54, cls=''}) => <Ic k={arquetipo(d)} s={s} cls={cls}/>;
 
 const ERA_COL  = {triasico:'#F0685E', jurasico:'#2FC08A', cretacico:'#5AA9F0'};
+// Los colores de era y de jugador, como letra: en las salas claras se oscurecen hasta leerse (--mezcla en gabinete.css).
+const tintaDe = c => 'color-mix(in srgb,'+c+' var(--mezcla),rgb(var(--tinta)))';
 const EraIco = ({era, s=17, col='#8A9BA0'}) => (
   <svg viewBox="0 0 16 16" width={s} height={s} aria-hidden="true" style={{color:col}} fill="currentColor">
     {era==='triasico' && <path d="M8 4.6l5.4 9H2.6L8 4.6zM8 1.3l1 1.6-1 1.6-1-1.6z"/>}
@@ -85,22 +87,6 @@ const modo = d => d.chars.includes('aereo') ? 'Vuelo' : d.chars.includes('acuati
             : d.chars.includes('bipedo') ? 'Dos patas' : 'Cuatro patas';
 const rol  = d => d.chars.includes('carnivoro') ? 'Depredador' : 'Herbívoro';
 
-const Emblema = ({d, s=86, valor}) => {
-  const c = ERA_COL[eraDe(d)];
-  return (
-    <div className="relative shrink-0" style={{width:s, height:s}}>
-      <div className="w-full h-full rounded-full flex items-center justify-center overflow-hidden"
-        style={{background:c+'1F', border:'2.5px solid '+c, color:c,
-                boxShadow:'inset 0 2px 4px rgba(0,0,0,.4), 0 3px 6px rgba(0,0,0,.5)'}}>
-        <Ic k={arquetipo(d)} s={s*0.62}/>
-      </div>
-      {valor!==undefined && (
-        <span className="absolute -bottom-1 -right-1 min-w-[26px] h-[26px] px-1.5 rounded-full flex items-center justify-center disp font-extrabold text-[13px] border-2 border-esquisto"
-          style={{background:c, color:'#0C1112', boxShadow:'0 3px 0 rgba(0,0,0,.4)'}}>{valor}</span>)}
-    </div>
-  );
-};
-
 const HUECOS = {
   1:[[50,50]],
   2:[[33,36],[67,64]],
@@ -116,4 +102,4 @@ function repartir(items, cell){
     return {o, x:pos[i][0]+(h%7)-3, y:pos[i][1]+((h>>3)%7)-3, rot:((h>>6)%56)-28};
   });
 }
-Object.assign(FG.ui, {buscarDino, IMG_URLS, IMG_PROM, preload, ARQ_NOMBRE, arquetipo, Silueta, ERA_COL, EraIco, eraDe, modo, rol, Emblema, HUECOS, repartir, Rayo, AvisoIco});
+Object.assign(FG.ui, {buscarDino, IMG_URLS, IMG_PROM, preload, ARQ_NOMBRE, arquetipo, Silueta, ERA_COL, tintaDe, EraIco, eraDe, modo, rol, HUECOS, repartir, Rayo, AvisoIco});

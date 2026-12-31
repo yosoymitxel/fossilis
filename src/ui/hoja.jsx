@@ -13,7 +13,7 @@ function Hoja({title, sub, onClose, children, wide, col, sala='libreta'}){
     setSaliendo(true);
     m.animate(velo.current, {opacity:[1,0]}, {duration:.2});
     m.animate(panel.current, {transform:['translateY(0px)','translateY(100%)']},
-      {duration:.26, ease:[.4,0,1,1]}).finished.then(onClose, onClose);
+      {duration:.2, ease:[.4,0,1,1]}).finished.then(onClose, onClose);
   };
 
   useAtras(true, cerrar);
@@ -57,13 +57,13 @@ function Hoja({title, sub, onClose, children, wide, col, sala='libreta'}){
         style={{border:'2px solid rgb(var(--borde))'}}>
         <div className="flex items-center gap-3 px-4 py-3 shrink-0">
           <div className="min-w-0 flex-1">
-            <h3 className="disp font-extrabold text-[17px] leading-tight truncate"><span className="sello-punto" style={{background: col || 'rgb(var(--acento))'}}/>{title}</h3>
-            {sub && <p className="text-[12.5px] text-tenue leading-tight mt-0.5">{sub}</p>}
+            <h2 className="disp font-extrabold text-[17px] leading-tight truncate"><span className="sello-punto" style={{background: col || 'rgb(var(--acento))'}}/>{title}</h2>
+            {sub && <p className="text-[12px] text-tenue leading-tight mt-0.5">{sub}</p>}
           </div>
           <button onClick={cerrar} aria-label="Cerrar"
             className="hoja-cerrar w-11 h-11 rounded-full flex items-center justify-center text-xl leading-none shrink-0">×</button>
         </div>
-        <div className="overflow-y-auto scroll px-4 py-3 pb-6">{children}</div>
+        <div className="overflow-y-auto overscroll-contain scroll px-4 py-3 pb-6">{children}</div>
       </div>
     </div>
   );

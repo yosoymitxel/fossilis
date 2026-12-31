@@ -22,6 +22,7 @@
   --sobre-acento:#14161A;
   --sobre-borde:#F4EFE4;
   --arena:201 174 131; --arcilla:176 119 92; --piedra:147 156 164;
+  --acento-letra:207 224 232; --arena-letra:201 174 131; --arcilla-letra:205 142 113; --mezcla:100%;   /* los mismos, como letra */
   --velo:rgba(9,11,12,.62);
   --laton:169 127 60;
   --pozo:9 11 12;
@@ -29,28 +30,31 @@
 
 [data-sala="modular"]{
   --fondo:234 231 225; --superficie:255 255 255; --borde:23 24 26;
-  --tenue:110 113 117; --tinta:23 24 26; --acento:62 124 143;
+  --tenue:92 95 99; --tinta:23 24 26; --acento:62 124 143;
   --sobre-acento:#FFFFFF;
   --sobre-borde:#FFFFFF;
   --arena:176 126 61; --arcilla:163 75 54; --piedra:110 122 128;
+  --acento-letra:46 98 114; --arena-letra:122 86 41; --arcilla-letra:152 70 50; --mezcla:44%;
   --velo:rgba(23,24,26,.38);
 }
 
 [data-sala="libreta"]{
   --fondo:231 222 198; --superficie:239 232 212; --borde:42 42 39;
-  --tenue:112 107 95; --tinta:42 42 39; --acento:166 56 44;
+  --tenue:92 87 77; --tinta:42 42 39; --acento:166 56 44;
   --sobre-acento:#F2EBD8;
   --sobre-borde:#EFE8D4;
   --arena:138 116 64; --arcilla:154 89 67; --piedra:107 116 122;
+  --acento-letra:156 52 41; --arena-letra:102 85 46; --arcilla-letra:128 74 56; --mezcla:42%;
   --velo:rgba(42,42,39,.45);
 }
 
 [data-sala="seccion"]{
   --fondo:241 237 227; --superficie:250 247 238; --borde:38 41 45;
-  --tenue:118 118 112; --tinta:38 41 45; --acento:228 176 84;
+  --tenue:97 97 92; --tinta:38 41 45; --acento:228 176 84;
   --sobre-acento:#26292D;
   --sobre-borde:#FAF7EE;
   --arena:184 134 42; --arcilla:180 87 63; --piedra:94 107 120;
+  --acento-letra:118 90 42; --arena-letra:125 91 28; --arcilla-letra:152 73 52; --mezcla:46%;
   --velo:rgba(38,41,45,.42);
 }
 
@@ -64,8 +68,21 @@ body{
   -webkit-tap-highlight-color:transparent;
   overflow-x:clip;   /* clip: no convierte el body en contenedor de scroll (en móvil a pantalla completa no deslizaba) */
 }
-*:focus-visible{outline:2px solid rgb(var(--acento));outline-offset:2px;border-radius:3px}
+*:focus-visible{outline:2.5px solid rgb(var(--acento-letra));outline-offset:2px}
 button,[role="button"]{touch-action:manipulation}
+/* Todos los botones responden igual (tiempos de transitions.dev): se hunden en 80 ms, vuelven en 150,
+   el hover solo existe con ratón y el apagado se ve apagado sin dejar de leerse. */
+button{transition:transform .15s ease-out,filter .2s ease-out,background-color .2s ease-out,border-color .2s ease-out,color .2s ease-out,opacity .2s ease-out}
+button:active{transition-duration:80ms}
+button:where(:not(:disabled,[aria-disabled="true"],.flecha,.fila,[role="switch"])):active{transform:scale(.97)}
+button:where(.fila,[role="switch"]):active{background-color:rgb(var(--tinta) / .1)}   /* las filas anchas se oscurecen: encogerlas marea */
+button:where(:disabled,[aria-disabled="true"]){opacity:.5;cursor:not-allowed}
+@media (hover:hover) and (pointer:fine){
+  button.btn-fisico:where(:not(:disabled,[aria-disabled="true"])):hover{filter:brightness(1.08)}
+  :is([data-sala="modular"],[data-sala="libreta"],[data-sala="seccion"]) button.btn-fisico:where(:not(:disabled,[aria-disabled="true"])):hover{filter:brightness(.95)}
+  button.fila:where(:not(:disabled)):hover{background-color:rgb(var(--tinta) / .05)}
+}
+@media (prefers-reduced-motion:reduce){ button:active{transform:none !important} }
 ::selection{background:rgb(var(--acento) / .30)}
 
 /* El ambiente del museo: dos capas fijas que solo asoman donde la sala es
@@ -214,10 +231,9 @@ body::after{
 .hoja-cerrar{
   width:44px;height:44px;border-radius:9999px;display:flex;align-items:center;justify-content:center;
   font-size:20px;line-height:1;flex-shrink:0;border:1.5px solid rgb(var(--borde));color:rgb(var(--tinta));
-  background:transparent;transition:background-color .15s ease,transform .15s ease;
+  background:transparent;
 }
-.hoja-cerrar:hover{background:rgb(var(--borde) / .12)}
-.hoja-cerrar:active{transform:scale(.95)}
+@media (hover:hover){.hoja-cerrar:hover{background:rgb(var(--tinta) / .1)}}
 .sello-punto{
   width:11px;height:11px;border-radius:9999px;flex-shrink:0;display:inline-block;margin-right:.45em;
   box-shadow:0 0 0 1.5px rgb(var(--tinta) / .45); /* taste-skill-ignore */

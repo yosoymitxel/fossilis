@@ -72,7 +72,7 @@ interior). Los colores de material, piezas y tablas no cambian.
 ## Tipografía
 
 - Display y texto: **Archivo** (700/800/900 en titulares; 400/500 en lectura).
-- Mano: **Kalam**, solo para el placeholder del retrato de campo y marcas de la
+- Mano: **Kalam**, solo para marcas de la
   libreta. Nunca para texto de lectura.
 - Cuerpo ≥13px; por debajo solo micro-etiquetas de pieza (contador de energía,
   "+n" del yacimiento). Rótulos en mayúsculas con tracking 0.16em (`.rotulo`).
@@ -193,3 +193,14 @@ Fase 3:
 Gabinete dejó de ser el reparto de cuatro salas y pasó a ser una sola sala oscura
 (vitrina) en toda la app: arranque, partida, menú, pausa, hojas y cierre comparten
 el mismo mundo. El resto de temas (Modular, Libreta, Sección) no cambia.
+
+## Botones, menús y opciones (31 dic 2026)
+
+- **Letra:** nada por debajo de 12px. Acento, arena y arcilla usados como letra salen de `--acento-letra`,
+  `--arena-letra` y `--arcilla-letra` (4,5:1 como mínimo en cada sala); eras y jugadores, de `tintaDe(color)`.
+- **Tamaño:** todo lo que se toca mide 44×44 o más.
+- **Estados:** los pone una sola regla de `button` en `gabinete.css`: se hunde al .97 en 80 ms y vuelve en 150;
+  las filas anchas (`.fila`) se oscurecen; el hover solo existe con ratón; apagado es .5 y `not-allowed`.
+- **Jerarquía:** un botón de acento por pantalla, y es lo que queda por hacer. Cerrar la fase va al lado, con borde.
+- **Apagado con motivo:** las acciones usan `aria-disabled` y al tocarlas dicen qué falta.
+- **Elegir uno entre pocos:** `Segmentos`. **Encender o apagar:** `Palanca`. No se mezclan.

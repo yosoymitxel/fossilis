@@ -90,6 +90,17 @@
 [aria-checked="true"] > .palanca.palanca{background:rgb(var(--acento))}
 [aria-checked="true"] > .palanca.palanca::after{transform:translateX(18px);background:var(--sobre-acento)}
 
+/* Segmentos: elegir uno entre pocos, con la ficha que se desliza */
+.segmentos{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);padding:3px;border-radius:12px;background:rgb(var(--tinta) / .08)}
+.segmentos::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n));border-radius:9px;
+  background:rgb(var(--acento));transform:translateX(calc(var(--i) * 100%));transition:transform .25s cubic-bezier(.22,1,.36,1)}
+.segmentos button{position:relative;min-height:44px;padding:0 2px;border-radius:9px;font-size:13px;font-weight:600;color:rgb(var(--tinta))}
+.segmentos button[aria-pressed="true"]{color:var(--sobre-acento)}
+:is([data-sala="modular"],[data-sala="libreta"]) .segmentos,:is([data-sala="modular"],[data-sala="libreta"]) .segmentos :is(button),
+:is([data-sala="modular"],[data-sala="libreta"]) .segmentos::before{border-radius:3px}
+[data-sala="seccion"] .segmentos,[data-sala="seccion"] .segmentos button,[data-sala="seccion"] .segmentos::before{border-radius:2px}
+html[data-anim="off"] .segmentos::before{transition:none}
+
 /* ---- Momentos ------------------------------------------------------------------ */
 @keyframes mo-velo{from{opacity:0}to{opacity:1}}
 @keyframes mo-sale{to{opacity:0}}
@@ -205,7 +216,7 @@
 /* Al pulsar solo cambia la luz: un transform aquí movía la tecla de plano y el clic del ratón se perdía. */
 .flecha:active{filter:brightness(1.6)}
 .coste-loseta{position:absolute;top:3px;right:3px;z-index:16;display:inline-flex;align-items:center;gap:1px;padding:2px 5px;border-radius:6px;
-  font-size:11px;font-weight:800;line-height:1;background:rgb(13 15 16 / .92);color:#F4EFE4;transform:translateZ(40px);pointer-events:none}
+  font-size:12px;font-weight:800;line-height:1;background:rgb(13 15 16 / .92);color:#F4EFE4;transform:translateZ(40px);pointer-events:none}
 
 /* ---- La mesa cabe en la pantalla: el tablero cede sitio a las acciones ----------- */
 @media (max-width:1023px){ .escena-mesa{max-width:max(280px,calc(100svh - 336px));margin-inline:auto} }
@@ -228,7 +239,7 @@
   box-shadow:inset 0 1px 0 rgb(255 255 255 / .4),0 2px 0 rgb(0 0 0 / .4); /* taste-skill-ignore: ficha física */
   transition:transform .3s var(--sale),opacity .3s ease,background-color .3s ease}
 .pip.gastada{background:rgb(var(--borde));box-shadow:none;transform:scaleY(.6);opacity:.7}
-.hud{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:rgb(var(--tenue));flex-shrink:0}
+.hud{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:rgb(var(--tenue));flex-shrink:0}
 .hud b{color:rgb(var(--tinta));font-variant-numeric:tabular-nums}
 .hud-loseta{width:11px;height:11px;border-radius:2px;background:linear-gradient(135deg,#d9a35f,#a9603f 55%,#8a96a0)}
 
@@ -240,11 +251,12 @@
 @media (min-width:1024px){ .empezar{margin-top:12px} }
 
 /* ---- Fases del turno ----------------------------------------------------------- */
-.fases{display:inline-flex;align-items:center;gap:4px}
-.fases i{font-style:normal;font-size:11px;line-height:1;padding:3px 7px;border-radius:999px;color:rgb(var(--tenue));
-  border:1px solid rgb(var(--borde));transition:background-color .25s,color .25s,border-color .25s}
-.fases i.on{background:rgb(var(--acento));color:var(--sobre-acento);border-color:rgb(var(--acento));font-weight:700}
-.fases i.hecha{opacity:.55}
+/* Son pasos, no botones: texto seguido, con el actual subrayado */
+.fases{display:inline-flex;align-items:center}
+.fases i{font-style:normal;font-size:12px;line-height:1;padding-bottom:3px;color:rgb(var(--tenue));border-bottom:2px solid transparent;transition:color .25s,border-color .25s}
+.fases i + i{position:relative;margin-left:17px}
+.fases i + i::before{content:"›";position:absolute;left:-11px;color:rgb(var(--tenue));font-weight:400}
+.fases i.on{color:rgb(var(--tinta));font-weight:700;border-bottom-color:rgb(var(--acento-letra))}
 
 /* ---- Final ---------------------------------------------------------------------- */
 .pliegue{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .26s var(--sale),visibility 0s .26s}

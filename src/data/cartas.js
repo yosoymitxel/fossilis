@@ -5,7 +5,7 @@ const TOOL_DESIGNS = [
  {k:'cepillo' ,n:'Cepillo'         ,cost:{comodin:2},vp:4,q:3,eff:{t:'slide',mat:'sand',dist:1},d:'Desliza 1 loseta de arena 1 espacio, estés donde estés.'},
  {k:'pala'    ,n:'Pala de arcilla' ,cost:{ambar:1,comodin:2},vp:3,q:3,eff:{t:'slide',mat:'clay',dist:2},d:'Desliza 1 loseta de arcilla hasta 2 espacios en la misma dirección.'},
  {k:'piqueta' ,n:'Piqueta'         ,cost:{huella:1,comodin:2},vp:2,q:3,eff:{t:'remove',mat:'sand'},d:'Retira del yacimiento 1 loseta de arena y quédatela.'},
- {k:'cuerda'  ,n:'Cuerda'          ,cost:{huevo:1,comodin:2},vp:3,q:2,eff:{t:'move',n:4},d:'Mueve tu paleóntólogo hasta 4 espacios.'},
+ {k:'cuerda'  ,n:'Cuerda'          ,cost:{huevo:1,comodin:2},vp:3,q:2,eff:{t:'move',n:4},d:'Mueve tu paleontólogo hasta 4 espacios.'},
  {k:'gato'    ,n:'Gato hidráulico' ,cost:{comodin:4},vp:4,q:2,eff:{t:'removeTop'},d:'Retira la loseta superior de cualquier pila y quédatela.'},
  {k:'linterna',n:'Linterna'        ,cost:{comodin:5},vp:6,q:2,eff:{t:'lantern',n:3},d:'Devuelve al yacimiento hasta 3 losetas del descarte, donde quieras.'},
 ];
@@ -22,7 +22,7 @@ const SUPPLY_DESIGNS = [
 const SKILLS = [
  {k:'lab2'    ,n:'Doble laboratorio'  ,d:'Conserva 2 dinosaurios en tu laboratorio.'},
  {k:'yeso2'   ,n:'Mezcla rápida'      ,d:'1 vez por turno: gasta 1 energía y gana 2 yesos.'},
- {k:'empujar' ,n:'Codazo'             ,d:'1 vez por turno: empuja 2 espacios a un paleóntólogo adyacente.',agg:true},
+ {k:'empujar' ,n:'Codazo'             ,d:'1 vez por turno: empuja 2 espacios a un paleontólogo adyacente.',agg:true},
  {k:'herrPerf',n:'Reconocimiento'     ,d:'Roba la herramienta superior al puntuar un dinosaurio perfecto.'},
  {k:'diagExt' ,n:'Brazo largo'        ,d:'Extrae también de fosas en diagonal.'},
  {k:'diagCav' ,n:'Palanca oblicua'    ,d:'Cava también losetas en diagonal.'},

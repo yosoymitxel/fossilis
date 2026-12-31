@@ -5,9 +5,10 @@
   "description": "Fossilis · adaptación web del juego de mesa (sin framework, sin runtime de compilación).",
   "scripts": {
     "build": "node herramientas/compilar.mjs",
-    "prueba": "npm run prueba:reglas && npm run prueba:flujos",
+    "prueba": "npm run prueba:reglas && npm run prueba:flujos && npm run prueba:ui",
     "prueba:reglas": "node pruebas/reglas.mjs",
     "prueba:flujos": "node pruebas/flujos.mjs",
+    "prueba:ui": "node pruebas/ui.mjs",
     "dev": "npx -y http-server -p 8123 -c-1 ."
   },
   "devDependencies": {

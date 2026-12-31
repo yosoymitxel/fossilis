@@ -8,6 +8,7 @@ module.exports = {
     './src/**/*.{js,jsx}',
     './herramientas/**/*.html'
   ],
+  future: {hoverOnlyWhenSupported: true},   // en táctil el hover se queda pegado tras tocar
   theme: {
     extend: {
       colors: {
@@ -20,6 +21,11 @@ module.exports = {
         arena: 'rgb(var(--arena) / <alpha-value>)',
         arcilla: 'rgb(var(--arcilla) / <alpha-value>)',
         piedra: 'rgb(var(--piedra) / <alpha-value>)'
+      },
+      textColor: {   // el acento y los materiales, como letra, llevan su versión legible en las salas claras
+        cinta: 'rgb(var(--acento-letra) / <alpha-value>)',
+        arena: 'rgb(var(--arena-letra) / <alpha-value>)',
+        arcilla: 'rgb(var(--arcilla-letra) / <alpha-value>)'
       },
       fontFamily: {
         display: ['Archivo', 'system-ui', 'sans-serif'],

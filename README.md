@@ -30,7 +30,7 @@ módulos y su orden viven en `desarrollo.html`.
 
 ## Probar
 
-`npm run prueba:reglas` juega 240 partidas de bots sin navegador. `npm run prueba:flujos` recorre el juego a tamaño de
+`npm run prueba:ui` mide botones, menús y opciones (ver `docs/ui.md`). `npm run prueba:reglas` juega 240 partidas de bots sin navegador. `npm run prueba:flujos` recorre el juego a tamaño de
 celular y de PC (una vez: `npx playwright install chromium`). La tabla de flujos está en `docs/flujos.md`.
 
 ## Pantallas

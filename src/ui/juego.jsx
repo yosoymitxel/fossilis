@@ -1,6 +1,6 @@
 const {useState, useMemo, useRef, useEffect, useLayoutEffect} = React;
 const {MAT, BONE} = FG.data;
-const {cur, has, digCost, digTargets, extractTargets, moveTargets, sandTargets, climbTargets, planDig, pasoHacia, marketCap, startEnergy, act, aiStep, totalBones, solvePayment, labCap, toolTargets, DIRS} = FG.core;
+const {cur, has, digCost, digTargets, extractTargets, moveTargets, sandTargets, climbTargets, planDig, pasoHacia, marketCap, startEnergy, act, aiStep, totalBones, solvePayment, labCap, toolTargets, DIRS, step} = FG.core;
 const {ERA_COL, eraDe} = FG.ui;
 const {Peon, Cell, Hoja, Btn, BtnJ, Banda, TEX, Ico, Ic, IcoDino, Yeso, Rayo, ICONO, Rodante, svgIcono} = FG.ui;
 const {Hojas, Pausa, Momento, Diorama, sabe3D} = FG.ui;
@@ -20,14 +20,15 @@ const PISTAS = [
    t:'Quien cae a una fosa o fuera del borde queda apartado y gasta 1 de energía en volver.'},
 ];
 
-function Accion({k, t, on, dis, cost, active}){
+function Accion({k, t, on, porque, decir, cost, active}){
   const ico = useRef(null);
   const gesto = () => {
-    if(!ico.current || !ico.current.animate || dis || SUAVE) return;
+    if(!ico.current || !ico.current.animate || porque || SUAVE) return;
     ico.current.animate((GESTO[k] || GESTO.pausa).map(tr=>({transform:tr})),
       {duration:520, easing:'cubic-bezier(.3,.9,.3,1)'});
   };
   const pulsar = e => {
+    if(porque) return decir(porque);                       // apagado pero no mudo: al tocarlo cuenta qué falta
     gesto();
     if(k==='yeso'){
       flotanteEn(e.currentTarget, '+1 yeso', PALETA.yeso[2]);
@@ -36,26 +37,27 @@ function Accion({k, t, on, dis, cost, active}){
     on();
   };
   return (
-    <button onClick={pulsar} onMouseEnter={gesto} onFocus={gesto} disabled={dis}
-      className="btn-fisico flex flex-col items-center justify-center gap-0.5 py-2 lg:py-2.5 rounded-xl text-[11px] lg:text-[12px] font-medium leading-tight transition-[transform,color,background-color,border-color,opacity,filter,box-shadow] active:scale-95 disabled:opacity-25 disabled:active:scale-100 bg-sedimento border hover:brightness-110 min-h-[62px] lg:min-h-[68px]"
+    <button onClick={pulsar} onMouseEnter={gesto} onFocus={gesto} aria-disabled={!!porque} aria-pressed={active===undefined ? undefined : !!active}
+      className="btn-fisico flex flex-col items-center justify-center gap-0.5 py-2 lg:py-2.5 rounded-xl text-[12px] font-medium leading-tight bg-sedimento border-[1.5px] min-h-[62px] lg:min-h-[68px]"
       style={active ? {background:'rgb(var(--acento) / .16)', borderColor:'rgb(var(--acento) / .55)', color:'rgb(var(--tinta))'} : {borderColor:'rgb(var(--borde))'}}>
       <span ref={ico} className="block">{k==='yeso' ? <Yeso s={18}/> : <Ico k={k} s={18}/>}</span>
       <span className="leading-none">{t}</span>
-      <span className={'leading-none text-[10px] inline-flex items-center '+(active?'opacity-75':'text-tenue')}>{cost===0?'gratis':<>{cost}<Rayo s={9}/></>}</span>
+      <span className={'leading-none text-[12px] inline-flex items-center '+(active?'opacity-75':'text-tenue')}>{cost===0?'gratis':<>{cost}<Rayo s={9}/></>}</span>
     </button>
   );
 }
 
-function TabBtn({id, label, badge, icon, full, abrir}){
+const BtnG = p => <Btn tone="g" {...p}/>;
+function TabBtn({id, label, badge, nota, icon, full, abrir}){
   const iconEl = icon
     ? (ICONO[icon] ? <Ic k={icon} s={16}/> : <Ico k={icon} s={16}/>)
     : null;
   return (
-    <button onClick={()=>abrir(id)} aria-label={label} title={label}
-      className={'relative flex flex-col items-center justify-center gap-1 py-1.5 min-h-[44px] px-1.5 text-[11px] text-tenue hover:text-hueso transition-colors rounded-lg hover:bg-borde/30 '+(full?'flex-1':'w-full')}>
-      {iconEl}
+    <button onClick={()=>abrir(id)} aria-label={badge>0 ? label+', '+badge+' '+nota : label}
+      className={'relative flex flex-col items-center justify-center gap-1 py-1.5 min-h-[44px] px-1.5 text-[12px] text-tenue hover:text-hueso rounded-lg hover:bg-borde/30 '+(full?'flex-1':'w-full')}>
+      <span className="relative">{iconEl}
+        {badge>0 && <span className="absolute -top-2.5 left-full -ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[12px] font-bold leading-[18px] text-center bg-cinta sobre-acento">{badge}</span>}</span>
       <span className="truncate leading-none">{label}</span>
-      {badge>0 && <span className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-bold leading-[15px] bg-cinta sobre-acento">{badge}</span>}
     </button>
   );
 }
@@ -135,7 +137,6 @@ function Game({g, setG, onRestart}){
   },[montaje]);
   const lastScored = useRef({});
   const lastFin = useRef(g.endTrigger);
-  const col = p.color;
   const suave = SUAVE;
 
   const sitio = el => {
@@ -275,7 +276,7 @@ function Game({g, setG, onRestart}){
   useAtras(!!sel, ()=>setSel(null));
   const decir = t => setToast({t, id:'a'+Date.now(), aviso:true});
   // La pausa y sus hojas paran de verdad a los bots; el resto de hojas solo se consultan.
-  const detenido = !!evt || ['pausa','log','ayuda'].includes(hoja);
+  const detenido = !!evt || ['pausa','log','ayuda','opciones'].includes(hoja);
 
   const SON_ACC = {move:'mover', sand:'arena', climb:'subir', plaster:'yeso',
                    buy:'compra', skillPlaster:'yeso', skillPush:'mover'};
@@ -325,6 +326,8 @@ function Game({g, setG, onRestart}){
   const climbs= climbTargets(g,p);
   const tool  = sel && sel.m==='tool' ? p.tools[sel.ti].card : null;
   const hum   = !p.isAI;
+  const personas = g.players.filter(q=>!q.isAI);
+  const yo = !hum && personas.length===1 ? personas[0] : p;   // con una sola persona, sus hojas son suyas también mientras juega un bot
   const pista = hum && AJUSTES.pistas ? PISTAS.find(x=>(AJUSTES.vistas||[]).indexOf(x.k)<0 && x.cond(g,p)) : null;
 
   let hi = new Set();
@@ -344,8 +347,13 @@ function Game({g, setG, onRestart}){
   useEffect(()=>{
     const k = e => {
       if(e.key==='Escape' && sel) return setSel(null);
-      if(!sel || sel.m!=='dig' || sel.from===undefined) return;
       const d = {ArrowUp:'N', ArrowDown:'S', ArrowLeft:'O', ArrowRight:'E'}[e.key];
+      const en = document.activeElement && document.activeElement.closest('[data-cell]');
+      if(d && en && (!sel || sel.from===undefined)){                       // sin loseta elegida, las flechas recorren el tablero
+        const i = step(Number(en.dataset.cell), d), c = i!==null && tablero.current.querySelector('[data-cell="'+i+'"] [role=button]');
+        e.preventDefault(); if(c) c.focus(); return;
+      }
+      if(!sel || sel.m!=='dig' || sel.from===undefined) return;
       if(d && planDig(g, sel.from, d).ok){ e.preventDefault(); run('dig',{from:sel.from, dir:d}); }
     };
     window.addEventListener('keydown',k);
@@ -397,76 +405,79 @@ function Game({g, setG, onRestart}){
   };
 
   const puedePuntuar = g.dinoRow.filter(d=>{ if(!d) return false; const n={}; d.bones.forEach(b=>n[b]=(n[b]||0)+1);
-    return Object.entries(n).every(([b,k])=>p.storage[b]>=k); }).length
-    + p.lab.filter(d=>d.assigned.length===d.bones.length).length;
+    return Object.entries(n).every(([b,k])=>yo.storage[b]>=k); }).length
+    + yo.lab.filter(d=>d.assigned.length===d.bones.length).length;
   // Qué queda por hacer después de cavar: las fases en las que no hay nada que elegir se saltan solas.
   const hayCompra = g.bought<marketCap(p) && g.market.some(c=>c.k!=='vacio' && canAfford(c));
   const hayLab = puedePuntuar>0
     || p.lab.some(d=>[...new Set(d.bones)].some(b=>p.storage[b]>0 && d.assigned.filter(x=>x===b).length<d.bones.filter(x=>x===b).length))
     || (p.lab.length<labCap(p) && g.dinoRow.some(d=>d && d.bones.some(b=>p.storage[b]>0)));
   const terminar = () => g.phase==='actions' && g.energy>0 && !seguro ? setSeguro(true) : run('endTurn');
-  const Terminar = <BtnJ cls="flex-1 w-full" on={terminar}><Ico k="turno" s={15}/> {seguro ? 'Te quedan '+g.energy+' de energía · toca otra vez' : 'Terminar turno'}</BtnJ>;
+  const irLab = () => { run('phase',{to:'lab'}); setHoja('dinos'); };
+  const Terminar = B => <B cls="flex-1 w-full" on={terminar}><Ico k="turno" s={15}/> {seguro ? 'Te quedan '+g.energy+' de energía · toca otra vez' : 'Terminar turno'}</B>;
   const puedeVolver = !g.bought && !g.claimed && (g.energy>0 || p.tools.some(t=>!t.used));
   const Volver = puedeVolver && <button onClick={()=>run('phase',{to:'actions'})}
-    className="w-full min-h-11 mt-1.5 text-[13px] text-tenue hover:text-hueso transition-colors">Volver a las acciones{g.energy>0 && ' · '+g.energy+' de energía'}</button>;
+    className="w-full min-h-11 mt-1.5 text-[13px] text-tenue hover:text-hueso">Volver a las acciones{g.energy>0 && ' · '+g.energy+' de energía'}</button>;
   const costes = alcance.map(costeDe), cMin = Math.min(...costes), cMax = Math.max(...costes);
 
   const avisos = (
     <>
       {g.players.some(q=>q.pos===null) && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-arcilla/50 bg-arcilla/10 px-2.5 py-2">
-          <span className="text-[11px] text-arcilla shrink-0">Fuera del yacimiento</span>
+          <span className="text-[12px] text-arcilla shrink-0">Fuera del yacimiento</span>
           {g.players.filter(q=>q.pos===null).map(q=>(
-            <span key={q.id} className="flex items-center gap-1.5 text-[11px]">
+            <span key={q.id} className="flex items-center gap-1.5 text-[12px]">
               <Peon color={q.color} letra={q.name[0].toUpperCase()} s={20} activo={q.id===g.turn}/>
               <span className="text-hueso/85">{q.name}</span>
               <span className="text-tenue">lado {({N:'norte',S:'sur',E:'este',O:'oeste'})[q.fell]}</span>
             </span>))}
-          {hum && p.pos===null && <BtnJ cls="ml-auto !py-1.5 !px-3 text-[12px]"
+          {hum && p.pos===null && <BtnJ cls="ml-auto min-h-11 !py-1.5 !px-3 text-[13px]"
             dis={g.energy<1||!climbs.length} on={()=>setSel({m:'climb'})}>Volver al tajo · 1<Rayo s={10}/></BtnJ>}
         </div>)}
       {hum && pista && (
-        <div className="flex items-start gap-2.5 rounded-xl p-2.5 border-[1.5px] border-cinta/40 bg-cinta/10">
-          <span className="mt-0.5 shrink-0 text-cinta"><Ico k="pista" s={17}/></span>
+        <div className="flex items-center gap-2.5 rounded-xl p-2.5 border-[1.5px] border-cinta/40 bg-cinta/10">
+          <span className="shrink-0 text-cinta"><Ico k="pista" s={17}/></span>
           <p className="text-[12px] leading-snug flex-1 text-hueso/90">{pista.t}</p>
           <button onClick={()=>{ AJUSTES.vistas = [...(AJUSTES.vistas||[]), pista.k]; guardarAjustes(); setVistas(AJUSTES.vistas); }}
-            className="shrink-0 text-[11px] px-2 py-1 rounded-lg font-medium bg-cinta sobre-acento">Vale</button>
+            className="shrink-0 min-w-11 min-h-11 -my-1 px-3 text-[13px] rounded-lg font-semibold bg-cinta sobre-acento">Vale</button>
         </div>)}
     </>
   );
 
+  const sinEnergia = g.energy<1 && 'Te quedaste sin energía este turno.', fuera = p.pos===null && 'Estás fuera: primero sube al yacimiento.';
+  const arenaGratis = has(p,'arenaFree');
+  const accion = (k, t, cost, porque, hace) => { const m = typeof hace==='string' && hace, act = m ? !!sel && sel.m===m : undefined;
+    return <Accion key={t} k={k} t={t} cost={cost} porque={porque} decir={decir} active={act}
+      on={m ? ()=>setSel(act ? null : {m}) : hace}/>; };
   const acciones = hum && g.phase==='actions' && (
     <>
       <div className="grid grid-cols-5 lg:grid-cols-2 gap-1.5 lg:gap-2">
-        <Accion k="yeso" t="Yeso" cost={1} dis={g.energy<1||(g.pool===0&&g.reserve===0)} on={()=>run('plaster')}/>
-        <Accion k="mover" t="Mover" cost={1} dis={g.energy<1||!mvs.length} active={sel&&sel.m==='move'} on={()=>setSel(sel&&sel.m==='move'?null:{m:'move'})}/>
-        <Accion k="cavar" t="Cavar" cost={!costes.length ? 1 : cMin===cMax ? cMin : cMin+' a '+cMax} dis={!digs.length} active={sel&&sel.m==='dig'} on={()=>setSel(sel&&sel.m==='dig'?null:{m:'dig'})}/>
-        <Accion k="extraer" t="Extraer" cost={1} dis={g.energy<1||!exts.length} active={sel&&sel.m==='extract'} on={()=>setSel(sel&&sel.m==='extract'?null:{m:'extract'})}/>
-        <Accion k="arena" t="Arena" cost={has(p,'arenaFree')?0:1} dis={!sands.length||g.energy<(has(p,'arenaFree')?0:1)} active={sel&&sel.m==='sand'} on={()=>setSel(sel&&sel.m==='sand'?null:{m:'sand'})}/>
-        {p.pos===null && <Accion k="subir" t="Subir" cost={1} dis={g.energy<1||!climbs.length} active={sel&&sel.m==='climb'} on={()=>setSel({m:'climb'})}/>}
-        {has(p,'yeso2') && <Accion k="yeso" t="Mezcla" cost={1} dis={g.energy<1||g.usedSkill.yeso2} on={()=>run('skillPlaster')}/>}
+        {accion('yeso','Yeso',1, sinEnergia || (g.pool===0&&g.reserve===0 && 'No queda yeso en el depósito.'), ()=>run('plaster'))}
+        {accion('mover','Mover',1, sinEnergia || fuera || (!mvs.length && 'No queda loseta libre adonde moverte.'), 'move')}
+        {accion('cavar','Cavar', !costes.length ? 1 : cMin===cMax ? cMin : cMin+' a '+cMax, fuera || (!digs.length && (costes.length
+          ? 'Cavar aquí cuesta '+cMin+' de energía y te quedan '+g.energy+'.' : 'No hay ninguna loseta al lado que empujar.')), 'dig')}
+        {accion('extraer','Extraer',1, sinEnergia || fuera || (!exts.length && 'Ponte al lado de una fosa con piezas para extraer.'), 'extract')}
+        {accion('arena','Arena', arenaGratis?0:1, (!arenaGratis && sinEnergia) || (!sands.length && (g.discard.some(t=>t.mat==='sand') ? 'No hay dónde echar arena a tu lado.' : 'Todavía no hay arena en el descarte.')), 'sand')}
+        {p.pos===null && accion('subir','Subir',1, sinEnergia || (!climbs.length && 'No queda loseta libre para subir.'), 'climb')}
+        {has(p,'yeso2') && accion('yeso','Mezcla',1, (g.usedSkill.yeso2 && 'Ya usaste la mezcla este turno.') || sinEnergia, ()=>run('skillPlaster'))}
       </div>
       <div className="mt-2">{hayCompra
-        ? <BtnJ cls="w-full" on={()=>run('phase',{to:'market'})}><Ico k="mercado" s={16}/> Pasar al mercado</BtnJ>
+        ? <BtnJ cls="w-full" on={()=>{ run('phase',{to:'market'}); setHoja('mercado'); }}><Ico k="mercado" s={16}/> Pasar al mercado</BtnJ>
         : hayLab
-        ? <BtnJ cls="w-full" on={()=>run('phase',{to:'lab'})}><Ico k="laboratorio" s={17}/> Pasar al laboratorio</BtnJ>
-        : Terminar}</div>
+        ? <BtnJ cls="w-full" on={irLab}><Ico k="laboratorio" s={17}/> Pasar al laboratorio</BtnJ>
+        : Terminar(BtnJ)}</div>
     </>
   );
-  const faseMercado = hum && g.phase==='market' && (<>
+  // Mientras quede algo que hacer en la fase, eso es lo principal; cerrarla va al lado, más discreto.
+  const Fase = (queda, icono, texto, hoja, seguir) => (<>
     <div className="flex gap-2">
-      <Btn cls="flex-1 py-3" on={()=>setHoja('mercado')}><Ico k="mercado" s={16}/> Ver el mercado</Btn>
-      {hayLab ? <BtnJ cls="flex-1" on={()=>run('phase',{to:'lab'})}>
-        <Ico k="turno" s={15}/> {g.bought?'Seguir':'No comprar'}
-      </BtnJ> : Terminar}
-    </div>{Volver}</>
-  );
-  const faseLab = hum && g.phase==='lab' && (<>
-    <div className="flex gap-2">
-      <Btn cls="flex-1 py-3" on={()=>setHoja('dinos')}><Ico k="laboratorio" s={17}/> Al laboratorio</Btn>
-      {Terminar}
-    </div>{Volver}</>
-  );
+      {queda ? <BtnJ cls="flex-1" on={()=>setHoja(hoja)}><Ico k={icono} s={16}/> {texto}</BtnJ>
+             : <BtnG cls="flex-1 py-3" on={()=>setHoja(hoja)}><Ico k={icono} s={16}/> {texto}</BtnG>}
+      {seguir(queda ? BtnG : BtnJ)}
+    </div>{Volver}</>);
+  const faseMercado = hum && g.phase==='market' && Fase(hayCompra, 'mercado', 'Ver el mercado', 'mercado', B => hayLab
+    ? <B cls="flex-1" on={irLab}>Pasar al laboratorio</B> : Terminar(B));
+  const faseLab = hum && g.phase==='lab' && Fase(hayLab, 'laboratorio', 'Ver el laboratorio', 'dinos', Terminar);
 
   return (
     <div ref={raiz} data-sala={salaDe('vitrina', tema)} data-montaje={montaje}
@@ -475,6 +486,7 @@ function Game({g, setG, onRestart}){
       {usa3D && <div className="fondo-tablero" aria-hidden="true">
         <Diorama hora="noche" plano="tablero" encuadre={encuadre} vuelo={bajaCamara} desde={desde} onEstado={e=>setCon3d(e==='listo')}/>
       </div>}
+      <h1 className="sr-only">Fossilis, partida en curso</h1>
       <header className="shrink-0 z-30"
         style={{background:'rgb(var(--fondo) / .94)', borderBottom:'2px solid rgb(var(--acento) / .28)',
                 boxShadow:'0 4px 0 rgba(0,0,0,.35), 0 12px 22px -10px rgba(0,0,0,.7)'}}>
@@ -485,27 +497,28 @@ function Game({g, setG, onRestart}){
               <div className="disp font-bold text-[14px] leading-none truncate">{p.name}
                 {p.isAI && <span className="text-tenue font-normal text-[12px]"> · excavando</span>}</div>
               <div className="text-[12px] text-tenue leading-none mt-1">
-                <span className="fases" aria-label={'Fase: '+({actions:'acciones',market:'mercado',lab:'laboratorio'})[g.phase]}>
+                <span className="fases" role="img" aria-label={'Fase: '+({actions:'acciones',market:'mercado',lab:'laboratorio'})[g.phase]}>
                   {[['actions','Acciones'],['market','Mercado'],['lab','Laboratorio']].map(([k,n],i,a)=>
                     <i key={k} className={g.phase===k ? 'on' : a.findIndex(x=>x[0]===g.phase)>i ? 'hecha' : ''}>{n}</i>)}
                 </span>
-                {g.remaining!==undefined && <span className="ml-1.5 text-arcilla">quedan {g.remaining} turnos</span>}</div>
+              </div>
             </div>
             <div className="flex gap-[3px] items-center" title={'Energía: '+g.energy} aria-label={'Energía: '+g.energy}>
               {Array.from({length:Math.max(startEnergy(p), g.energy)},(_,k)=><span key={k} className={'pip'+(k<g.energy?'':' gastada')}/>)}
             </div>
             <div ref={marcador} className="text-right shrink-0 w-10">
               <div className="disp font-extrabold text-lg leading-none text-hueso tabular-nums"><Rodante key={p.id} n={p.vp}/></div>
-              <div className="text-[10px] text-tenue leading-none">PV</div>
+              <div className="text-[12px] text-tenue leading-none">PV</div>
             </div>
           </div>
           <div className="flex items-center gap-2 mt-2">
-            <span className="text-[11px] text-tenue shrink-0">Depósito {Math.min(g.poolIndex,4)}/4</span>
+            <span className="text-[12px] text-tenue shrink-0">Depósito {Math.min(g.poolIndex,4)}/4</span>
             <div className="flex gap-[2px] flex-1 h-2.5 items-stretch">
               {Array.from({length:Math.max(g.pool,0)},(_,k)=><span key={k} className="flex-1 max-w-[10px] bg-hueso rounded-[2px]"
                 style={{boxShadow:'inset 0 1px 0 rgba(255,255,255,.5), 0 1px 0 rgba(0,0,0,.4)'}}/>)}
-              {g.pool===0 && <span className="text-[11px] text-arcilla self-center">vacío · evento inminente</span>}
-              {g.pool>0 && g.pool<=2 && <span className="text-[11px] text-cinta self-center">quedan {g.pool}</span>}
+              {g.remaining!==undefined ? <span className="text-[12px] text-arcilla self-center font-semibold">{g.remaining===1 ? 'último turno' : 'quedan '+g.remaining+' turnos'}</span>
+               : g.pool===0 && <span className="text-[12px] text-arcilla self-center">vacío · evento inminente</span>}
+              {g.remaining===undefined && g.pool>0 && g.pool<=2 && <span className="text-[12px] text-cinta self-center ml-1">queda{g.pool>1?'n':''} {g.pool}</span>}
             </div>
             <span className="hud" data-hud="losetas" title="Losetas reclamadas"><span className="hud-loseta"/><b>{p.tiles.length}</b></span>
             <span className="hud" data-hud="huesos" title="Huesos en el almacén"><Ic k="femur" s={13}/><b>{totalBones(p)}</b></span>
@@ -558,20 +571,20 @@ function Game({g, setG, onRestart}){
               {p.isAI && 'El bot está resolviendo su turno.'}</>}
             </p>
             {sel && hum && <button onClick={()=>setSel(null)}
-              className="shrink-0 min-h-11 px-3 rounded-lg border border-borde bg-sedimento text-[13px] text-hueso">Cancelar</button>}
+              className="btn-fisico shrink-0 min-h-11 px-3 rounded-lg border border-borde bg-sedimento text-[13px] text-hueso">Cancelar</button>}
             </div>
 
             <div className="hidden lg:block mt-2 space-y-2 min-h-[60px] lg:max-w-[calc(100svh-260px)] lg:mx-auto lg:w-full">{avisos}</div>
           </main>
 
           <aside className="lg:h-full lg:overflow-y-auto lg:min-h-0 lg:pr-1 mt-3 lg:mt-0">
-            <div className="riel hidden lg:flex gap-0.5 mb-3 rounded-xl border border-borde/70 bg-sedimento/40 p-1">
-              <TabBtn abrir={setHoja} id="dinos" label="Dinos" badge={puedePuntuar} icon="dinos"/>
+            <nav aria-label="Hojas de la partida" className="riel hidden lg:flex gap-0.5 mb-3 rounded-xl border border-borde/70 bg-sedimento/40 p-1">
+              <TabBtn abrir={setHoja} id="dinos" label="Dinos" badge={puedePuntuar} nota="para puntuar" icon="dinos"/>
               <TabBtn abrir={setHoja} id="mercado" label="Mercado" icon="mercado"/>
-              <TabBtn abrir={setHoja} id="equipo" label="Equipo" badge={p.tools.filter(t=>!t.used).length} icon="equipo"/>
+              <TabBtn abrir={setHoja} id="equipo" label="Equipo" badge={yo.tools.filter(t=>!t.used).length} nota="sin usar" icon="equipo"/>
               <TabBtn abrir={setHoja} id="marcador" label="Marcador" icon="marcador"/>
               <TabBtn abrir={setHoja} id="pausa" label="Pausa" icon="pausa"/>
-            </div>
+            </nav>
 
             {acciones}
             {faseMercado}
@@ -580,7 +593,7 @@ function Game({g, setG, onRestart}){
             <div className="lg:hidden mt-3 space-y-2 min-h-[60px]">{avisos}</div>
 
             <div className="hidden lg:block mt-3 rounded-xl border border-borde/70 bg-sedimento/40 p-3">
-              <h4 className="text-[11px] text-tenue mb-1.5 uppercase tracking-wider">Registro</h4>
+              <h2 className="text-[12px] text-tenue mb-1.5 uppercase tracking-wider">Registro</h2>
               <div className="space-y-1 max-h-[180px] overflow-y-auto scroll">
                 {g.log.slice(-8).reverse().map((l,i)=>(
                   <p key={i} className={'text-[12px] leading-snug '+(l.t.startsWith('EVENTO')?'text-arcilla':l.t.startsWith('—')?'text-cinta':'text-tenue')}>{l.t}</p>
@@ -591,11 +604,11 @@ function Game({g, setG, onRestart}){
         </div>
       </div>
 
-      <nav className="lg:hidden nav-mesa fixed bottom-0 inset-x-0 z-30 flex bg-sedimento"
+      <nav aria-label="Hojas de la partida" className="lg:hidden nav-mesa fixed bottom-0 inset-x-0 z-30 flex bg-sedimento"
         style={{paddingBottom:'env(safe-area-inset-bottom)', boxShadow:'0 -4px 0 rgba(0,0,0,.3), 0 -12px 22px -10px rgba(0,0,0,.7)'}}>
-        <TabBtn abrir={setHoja} id="dinos" label="Dinos" badge={puedePuntuar} icon="dinos" full/>
+        <TabBtn abrir={setHoja} id="dinos" label="Dinos" badge={puedePuntuar} nota="para puntuar" icon="dinos" full/>
         <TabBtn abrir={setHoja} id="mercado" label="Mercado" icon="mercado" full/>
-        <TabBtn abrir={setHoja} id="equipo" label="Equipo" badge={p.tools.filter(t=>!t.used).length} icon="equipo" full/>
+        <TabBtn abrir={setHoja} id="equipo" label="Equipo" badge={yo.tools.filter(t=>!t.used).length} nota="sin usar" icon="equipo" full/>
         <TabBtn abrir={setHoja} id="marcador" label="Marcador" icon="marcador" full/>
         <TabBtn abrir={setHoja} id="pausa" label="Pausa" icon="pausa" full/>
       </nav>
@@ -612,13 +625,13 @@ function Game({g, setG, onRestart}){
         </div>
         {evt.efectos && evt.efectos.length>0 &&
           <div className="mt-3 rounded-xl border border-borde bg-esquisto/60 p-3">
-            <p className="text-[10px] text-cinta mb-1.5">A quién afecta</p>
+            <p className="text-[12px] text-cinta mb-1.5">A quién afecta</p>
             {evt.efectos.map((t,i)=><p key={i} className="text-[13px] leading-snug text-hueso">{t}</p>)}
           </div>}
         <BtnJ cls="mt-4 w-full" on={()=>setEvt(null)}>Entendido</BtnJ>
       </Hoja>}
 
-      <Hojas g={g} p={p} col={col} onRestart={onRestart} hoja={hoja} setHoja={setHoja} run={run} sel={sel} setSel={setSel} canAfford={canAfford}/>
+      <Hojas g={g} p={yo} onRestart={onRestart} hoja={hoja} setHoja={setHoja} run={run} sel={sel} setSel={setSel} canAfford={canAfford}/>
     </div>
   );
 }

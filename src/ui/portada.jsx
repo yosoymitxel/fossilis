@@ -39,7 +39,7 @@ function Portada({guardada, onContinuar, onNueva}){
               <button key={k} onClick={()=>abrir(k)} className="menu-btn entra !flex-col !items-center !gap-1 !px-2 !text-center">
                 <Ico k={i} s={18}/><span className="text-[12px] font-semibold leading-tight">{n}</span></button>)}
           </div>
-          <p className="text-[11px] leading-snug mt-2 text-[#F4EFE4]/70">
+          <p className="text-[12px] leading-snug mt-2 text-[#F4EFE4]/70">
             Adaptación personal y sin ánimo de lucro del juego de David Díaz (Kids Table Board Gaming).</p>
         </nav>
       </div>

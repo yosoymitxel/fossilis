@@ -18,13 +18,13 @@ const definidores = {
   'src/fx/fx.js': ['PALETA','MAT_PAL','polvo','destella','anillo','Flotante','flotanteEn','Sacudida','Destello','GESTO','rebota','vuela','golpe'],
   'src/fx/audio.js': ['audio','tono','ruido','arpegio','SON','son','volumen','ambiente'],
   'src/ui/iconos.jsx': ['ICONO','Ic','Bone','Hammer','FragIc','Yeso','TEX','TEX_URL','ICO','Ico','IcoDino'],
-  'src/ui/paleo.jsx': ['buscarDino','IMG_URLS','IMG_PROM','preload','ARQ_NOMBRE','arquetipo','Silueta','ERA_COL','EraIco','eraDe','modo','rol','Emblema','HUECOS','repartir','Rayo','AvisoIco'],
-  'src/ui/atomos.jsx': ['Coste','Btn','Frags','Peon','BtnEra','BtnEraSec','Banda','BtnJ','Temas','NOTA_TEMA','NOMBRE_TEMA','Rodante','svgIcono'],
+  'src/ui/paleo.jsx': ['buscarDino','IMG_URLS','IMG_PROM','preload','ARQ_NOMBRE','arquetipo','Silueta','ERA_COL','EraIco','tintaDe','eraDe','modo','rol','HUECOS','repartir','Rayo','AvisoIco'],
+  'src/ui/atomos.jsx': ['Coste','Btn','Frags','Peon','BtnEra','BtnEraSec','Banda','BtnJ','Temas','NOTA_TEMA','NOMBRE_TEMA','Rodante','svgIcono','Segmentos'],
   'src/ui/hoja.jsx': ['Hoja'],
   'src/ui/escena.jsx': ['Escena','horaDe'],
   'src/ui/diorama.jsx': ['Diorama','tieneDino3D'],
   'src/ui/fondo.jsx': ['Fondo'],
-  'src/ui/opciones.jsx': ['Opciones'],
+  'src/ui/opciones.jsx': ['Opciones','Grupo','Palanca','useAjustes'],
   'src/ui/momentos.jsx': ['Momento'],
   'src/ui/portada.jsx': ['Portada'],
   'src/ui/tablero.jsx': ['Cell'],
@@ -45,7 +45,7 @@ for (const [ruta, propios] of Object.entries(definidores)) {
   for (const m of texto.matchAll(/const \{([^}]*)\} = FG\./g)) m[1].split(',').forEach(n => destruct.add(n.trim()));
   const locales = new Set(propios);
   // palabras que también salen en textos del juego o se leen como FG.x.nombre
-  const ignorar = new Set(['has', 'endTurn', 'step', 'Portada', 'Yeso', 'useTema', 'volumen', 'ambiente', 'golpe']);
+  const ignorar = new Set(['has', 'endTurn', 'step', 'Portada', 'Opciones', 'Palanca', 'Yeso', 'useTema', 'volumen', 'ambiente', 'golpe']);
   for (const m of texto.matchAll(/(?:const|function) ([A-Za-z_$][\w$]*)/g)) locales.add(m[1]);
   const faltan = [];
   for (const [origen, nombres] of Object.entries(definidores)) {

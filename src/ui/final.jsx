@@ -63,7 +63,7 @@ function Final({g,onRestart,onPortada}){
 
         <section data-e className="carta-fisica cuaderno mt-6 rounded-xl">
           <button type="button" aria-expanded={ver} aria-controls="desglose" onClick={()=>{ son('ui'); setVer(v=>!v); }}
-            className="w-full min-h-11 px-3 flex items-center gap-2 text-left text-[14px] disp font-bold">
+            className="w-full fila min-h-11 px-3 flex items-center gap-2 text-left text-[14px] disp font-bold">
             <span className="flex-1">{ver ? 'Ocultar el desglose' : 'Ver de dónde sale cada punto'}</span>
             <svg className="cheuron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </button>
@@ -72,13 +72,13 @@ function Final({g,onRestart,onPortada}){
             <table className="w-full text-[13px] border-collapse">
               <thead><tr className="text-tenue">
                 <th className={'text-left font-medium py-2 pr-3 border-b border-borde'/* taste-skill-ignore: separador de tabla real */}>Paso</th>
-                {g.breakdown.map((r,i)=><th key={i} className={'text-right font-medium py-2 px-2 border-b border-borde'/* taste-skill-ignore: separador de tabla real */}><span style={{color:r.color}}><span className="sello-punto" style={{background:r.color}}/>{r.name}</span></th>)}
+                {g.breakdown.map((r,i)=><th key={i} className={'text-right font-medium py-2 px-2 border-b border-borde'/* taste-skill-ignore: separador de tabla real */}><span className="text-hueso"><span className="sello-punto" style={{background:r.color}}/>{r.name}</span></th>)}
               </tr></thead>
               <tbody>
                 {PASOS.map(([k,l])=>(
                   <tr key={k}>
                     <td className={'py-1.5 pr-3 border-b border-borde/50 text-hueso/80'/* taste-skill-ignore: separador de tabla real */}>{l}</td>
-                    {g.breakdown.map((r,i)=><td key={i} className={'text-right py-1.5 px-2 border-b border-borde/50 '+(r.b[k]?'text-hueso':'text-tenue/40')/* taste-skill-ignore: separador de tabla real */}>{r.b[k]}</td>)}
+                    {g.breakdown.map((r,i)=><td key={i} className={'text-right py-1.5 px-2 border-b border-borde/50 '+(r.b[k]?'text-hueso':'text-tenue')/* taste-skill-ignore: separador de tabla real */}>{r.b[k]}</td>)}
                   </tr>))}
                 <tr><td className="py-2 pr-3 disp font-bold">Total</td>
                   {g.breakdown.map((r,i)=><td key={i} className="text-right py-2 px-2 disp font-extrabold text-arena text-lg">{r.total}</td>)}</tr>
@@ -88,9 +88,9 @@ function Final({g,onRestart,onPortada}){
           </div></div>
         </section>
 
-        <button data-e onClick={onRestart} className="btn-fisico mt-6 w-full bg-cinta sobre-acento disp font-extrabold text-lg py-3.5 rounded-xl active:scale-[.99] transition-transform">
+        <button data-e onClick={onRestart} className="btn-fisico mt-6 w-full bg-cinta sobre-acento disp font-extrabold text-lg py-3.5 rounded-xl">
           Otra excavación</button>
-        <button data-e onClick={onPortada} className="mt-2 w-full min-h-11 rounded-xl border-[1.5px] border-borde text-[14px] text-hueso/80 hover:text-hueso transition-colors">
+        <button data-e onClick={onPortada} className="mt-2 w-full min-h-11 rounded-xl border-[1.5px] border-borde text-[14px] text-hueso/80 hover:text-hueso">
           Volver a la portada</button>
       </div>
     </div>
